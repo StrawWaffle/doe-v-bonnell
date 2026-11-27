@@ -96,6 +96,8 @@ export interface Section {
   start: string;
   segmentId: string;
   mode: SectionMode;
+  /** transcript: the reporter's heading; site: added by this site. */
+  source: "transcript" | "site";
   /** Speaker key of the examiner or arguing lawyer. */
   lead?: string;
   /** Speaker key of the witness, in an examination. */
@@ -356,6 +358,7 @@ export function parse(text: string): Parsed {
       start: entry.ref,
       segmentId: s.id,
       mode: entry.mode,
+      source: entry.source,
       ...(entry.lead ? { lead: entry.lead } : {}),
       ...(entry.witness ? { witness: entry.witness } : {}),
       children: [],
@@ -441,6 +444,7 @@ export interface PayloadSection {
   start: string;
   segmentId: string;
   mode: SectionMode;
+  source: "transcript" | "site";
   lead?: string;
   witness?: string;
   children: PayloadSection[];

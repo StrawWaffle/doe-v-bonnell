@@ -621,3 +621,11 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
   0%, 60% { background: var(--hit); outline-color: var(--hit); }
   100% { background: transparent; outline-color: transparent; }
 }
+
+/* Headings and labels written by this site, not the court reporter. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.site { font-style: italic; }
+.sec.site { font-weight: 600; }
+.site-mark { font-style: normal; font-weight: 400; color: var(--dim); font-size: 0.7em; vertical-align: 0.45em; margin-left: 0.15em; }
+.zone-label.site { font-style: italic; }
+

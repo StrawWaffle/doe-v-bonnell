@@ -220,8 +220,26 @@ function renderLegend(people: Speaker[]): HTMLElement {
   return ul;
 }
 
+const SITE_NOTE = "Heading added by this site, not in the transcript";
+
+/**
+ * Text written by this site rather than the court reporter: shown in italics
+ * with a small muted dagger (tooltip) and, for screen readers, the words
+ * "added by this site". The dagger itself is hidden from assistive tech.
+ */
+function siteText(target: HTMLElement, text: string, note = SITE_NOTE) {
+  target.classList.add("site");
+  target.title = note;
+  const mark = el("span", "site-mark", "†");
+  mark.setAttribute("aria-hidden", "true");
+  target.append(text, mark, el("span", "sr-only", ` (${note.charAt(0).toLowerCase()}${note.slice(1)})`));
+  return target;
+}
+
 function renderSection(s: PayloadSection, people: Speaker[] | undefined): HTMLElement[] {
-  const h = el(s.level === 1 ? "h2" : "h3", "sec", s.title);
+  const h = el(s.level === 1 ? "h2" : "h3", "sec");
+  if (s.source === "site") siteText(h, s.title);
+  else h.textContent = s.title;
   h.id = s.id;
   return people?.length ? [h, renderLegend(people)] : [h];
 }
@@ -230,7 +248,9 @@ export function renderToc(sections: PayloadSection[], people: Map<string, Speake
   const ol = el("ol");
   for (const s of sections) {
     const li = el("li");
-    const a = el("a", undefined, s.title);
+    const a = el("a");
+    if (s.source === "site") siteText(a, s.title);
+    else a.textContent = s.title;
     a.href = `#${s.id}`;
     li.append(a, el("span", "at", ` ${s.start}`));
     const who = s.children.length ? undefined : people.get(s.id);
@@ -305,7 +325,7 @@ export function renderTranscript(payload: Payload, into: HTMLElement, citations:
         z.append(...renderSection(s, s.children.length ? undefined : people.get(s.id)));
       }
       const label = zoneLabel(current, who);
-      if (label) [...z.querySelectorAll(".sec")].pop()!.after(el("p", "zone-label", label));
+      if (label) [...z.querySelectorAll(".sec")].pop()!.after(siteText(el("p", "zone-label"), label, "Label added by this site, not in the transcript"));
       frag.append(z);
       zone = z;
     }

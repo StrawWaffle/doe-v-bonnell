@@ -52,7 +52,12 @@ the source nor the password and publishes the committed ciphertext.
   front matter (pp. 1–3) and sections. It fails the build if a page or line
   is missing.
 - `src/lib/outline.ts`: what the parser can't work out by itself: the table
-  of contents, the front-matter pages and the certificate.
+  of contents, the front-matter pages and the certificate. Each heading says
+  whether it is the court reporter's (`source: "transcript"`, the five
+  examination headings in the index's wording) or written for the site
+  (`source: "site"`); the reader shows site headings and the pinned zone
+  labels in italics with a dagger and "added by this site" for screen
+  readers.
 - `src/scripts/reader.ts`: `Reader` (ordered segments, current position,
   next/prev, highlight, play/pause/stop) and the `Voice` interface, with
   `WebSpeechVoice` on the browser's speech synthesis: a voice per speaker
