@@ -431,7 +431,7 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
 .zone.lead-defense { --stripe-angle: 45deg; }
 .zone.lead-court { --stripe-angle: 90deg; }
 /* In Exchange (the lead on their party's side) the stripes are mirrored:
-   examiner left (plaintiff) , examiner right (defense) /, so the stripes
+   examiner left (plaintiff) ⟍, examiner right (defense) ⟋, so the stripes
    slope down from the examiner towards the examinee. */
 [data-layout="exchange"] .zone.lead-plaintiff { --stripe-angle: 45deg; }
 [data-layout="exchange"] .zone.lead-defense { --stripe-angle: 135deg; }
