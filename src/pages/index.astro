@@ -44,8 +44,10 @@ const citations = extractCitations(review);
           <li>This site withholds the names and initials of protected people and non-parties, and the reporter's email address; those show as a label such as <span class="withheld">Witness A</span> or <span class="withheld">Non-party 1</span>. The same label means the same person throughout, so you can follow who is being talked about.</li>
           <li>
             Badges show who is speaking: round for the plaintiff's side, square for the defense, eight-sided for the
-            Court. In the Exchange layout whoever runs a part (the examining lawyer, or the lawyer arguing) is on the
-            left and the person answering on the right; "By party" puts the plaintiff's side left and the defense right.
+            Court. In the Exchange layout the lawyer running a part (examining, or arguing) sits on their party's side, plaintiff
+            left and defense right, facing the witness or the Court; the striped background slants one way for the
+            plaintiff's parts and the other way for the defense's. "Examiner left" always puts the lawyer running the part
+            on the left; "By party" puts the plaintiff's side left and the defense right throughout.
             Lines marked <span class="fn sample">R</span> are cited in the hashing review.
           </li>
         </ul>
@@ -88,23 +90,25 @@ const citations = extractCitations(review);
         </div>
 
         <div id="layout-switch" class="layout-switch" role="group" aria-label="Layout">
-          <button type="button" data-layout="exchange" aria-pressed="true">Exchange</button>
-          <button type="button" data-layout="chat" aria-pressed="false">By party</button>
+          <button type="button" data-layout="exchange" aria-pressed="true" title="Each lawyer on their party's side, facing the witness or the Court">Exchange</button>
+          <button type="button" data-layout="examiner" aria-pressed="false" title="Whoever asks or argues on the left, whoever answers on the right">Examiner left</button>
+          <button type="button" data-layout="chat" aria-pressed="false" title="Plaintiff's side left, defense right">By party</button>
         </div>
         <details class="options">
           <summary>Reading options</summary>
           <form id="options">
             <fieldset>
               <legend>Layout</legend>
-              <label><input type="radio" name="layout" value="exchange" /> Exchange: questioner left, answerer right</label>
+              <label><input type="radio" name="layout" value="exchange" /> Exchange: each lawyer on their party's side, facing the witness or the Court</label>
+              <label><input type="radio" name="layout" value="examiner" /> Examiner left: whoever asks or argues on the left</label>
               <label><input type="radio" name="layout" value="chat" /> By party: plaintiff left, defense right</label>
               <label><input type="radio" name="layout" value="script" /> Script</label>
               <label><input type="radio" name="layout" value="compact" /> Compact</label>
             </fieldset>
             <fieldset>
-              <legend>Section background (Exchange layout)</legend>
-              <label><input type="radio" name="band" value="tint" /> Tint</label>
+              <legend>Section background (Exchange layouts)</legend>
               <label><input type="radio" name="band" value="stripes" /> Stripes</label>
+              <label><input type="radio" name="band" value="tint" /> Tint</label>
               <label><input type="radio" name="band" value="none" /> None</label>
             </fieldset>
             <fieldset>
@@ -126,7 +130,7 @@ const citations = extractCitations(review);
       </div>
 
       <article id="reader-app" data-base={base} hidden>
-        <div id="transcript" class="transcript" data-layout="exchange" data-size="m" data-band="tint"></div>
+        <div id="transcript" class="transcript" data-layout="exchange" data-size="m" data-band="stripes"></div>
       </article>
     </main>
   </div>

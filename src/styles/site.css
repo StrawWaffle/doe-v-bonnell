@@ -18,7 +18,7 @@
   --ink-court: #ffffff;
   --tint: 9%;
   --zone-tint: 3.5%;
-  --zone-stripe: 12%;
+  --zone-stripe: 7%;
   --serif: "Iowan Old Style", "Charter", "Bitstream Charter", "Sitka Text", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 }
@@ -42,7 +42,7 @@
     --ink-court: #161412;
     --tint: 13%;
     --zone-tint: 5.5%;
-    --zone-stripe: 15%;
+    --zone-stripe: 12%;
   }
 }
 
@@ -64,7 +64,7 @@
   --ink-court: #161412;
   --tint: 13%;
   --zone-tint: 5.5%;
-  --zone-stripe: 15%;
+  --zone-stripe: 12%;
 }
 
 * { box-sizing: border-box; }
@@ -343,8 +343,8 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
 
 /* Chat: the plaintiff's side on the left, the defense on the right, the
    Court and the record across the middle. */
-:is([data-layout="chat"], [data-layout="exchange"]) .seg { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; }
-:is([data-layout="chat"], [data-layout="exchange"]) .bubble {
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .seg { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .bubble {
   min-width: 0;
   max-width: min(40rem, 86%);
   padding: 6px 12px 8px;
@@ -361,41 +361,41 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
 [data-layout="chat"] .seg.side-court .bubble, [data-layout="chat"] .seg.side-staff .bubble { flex: none; width: min(44rem, 92%); }
 [data-layout="chat"] .seg.side-court .bubble { border-top: 4px solid var(--sp); }
 [data-layout="chat"] .seg.side-staff .bubble { border: 1px dashed var(--sp); }
-:is([data-layout="chat"], [data-layout="exchange"]) .seg.side-none { justify-content: center; text-align: center; margin: 4px 0 10px; }
-:is([data-layout="chat"], [data-layout="exchange"]) .seg.side-none .bubble { background: transparent; border: 0; padding: 2px 8px; font-size: 0.9em; }
-:is([data-layout="chat"], [data-layout="exchange"]) .seg.k-unknown { justify-content: flex-start; }
-:is([data-layout="chat"], [data-layout="exchange"]) .seg.k-unknown .bubble { background: transparent; border: 1px dashed var(--line); text-align: left; }
-:is([data-layout="chat"], [data-layout="exchange"]) .seg.current { outline: 0; }
-:is([data-layout="chat"], [data-layout="exchange"]) .seg.current .bubble { outline: 2px solid var(--text); outline-offset: 2px; }
-:is([data-layout="chat"], [data-layout="exchange"]).no-badges .seg { gap: 0; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .seg.side-none { justify-content: center; text-align: center; margin: 4px 0 10px; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .seg.side-none .bubble { background: transparent; border: 0; padding: 2px 8px; font-size: 0.9em; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .seg.k-unknown { justify-content: flex-start; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .seg.k-unknown .bubble { background: transparent; border: 1px dashed var(--line); text-align: left; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .seg.current { outline: 0; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .seg.current .bubble { outline: 2px solid var(--text); outline-offset: 2px; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]).no-badges .seg { gap: 0; }
 
 /* Exchange: whoever runs the part (examiner, arguing lawyer) on the left,
    whoever answers on the right, the Court's rulings in the middle. The
    badge and the edge still show the speaker's party. */
-[data-layout="exchange"] .seg[data-pos="right"] { flex-direction: row-reverse; }
-[data-layout="exchange"] .seg[data-pos="center"]:not(.side-none) { flex-direction: column; align-items: center; gap: 4px; }
-[data-layout="exchange"] .seg[data-pos="center"]:not(.side-none) .bubble { flex: none; width: min(44rem, 92%); }
-[data-layout="exchange"] .seg[data-pos="left"] .bubble { border-top-left-radius: 2px; }
-[data-layout="exchange"] .seg[data-pos="right"] .bubble { border-top-right-radius: 2px; }
-[data-layout="exchange"] .seg[data-pos="left"].side-plaintiff .bubble { border-left: 4px solid var(--sp); }
-[data-layout="exchange"] .seg[data-pos="right"].side-plaintiff .bubble { border-right: 4px solid var(--sp); }
-[data-layout="exchange"] .seg[data-pos="left"].side-defense .bubble { border-left: 6px double var(--sp); }
-[data-layout="exchange"] .seg[data-pos="right"].side-defense .bubble { border-right: 6px double var(--sp); }
-[data-layout="exchange"] .seg.side-court .bubble { border-top: 4px solid var(--sp); }
-[data-layout="exchange"] .seg.side-staff .bubble { border: 1px dashed var(--sp); }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg[data-pos="right"] { flex-direction: row-reverse; }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg[data-pos="center"]:not(.side-none) { flex-direction: column; align-items: center; gap: 4px; }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg[data-pos="center"]:not(.side-none) .bubble { flex: none; width: min(44rem, 92%); }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg[data-pos="left"] .bubble { border-top-left-radius: 2px; }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg[data-pos="right"] .bubble { border-top-right-radius: 2px; }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg[data-pos="left"].side-plaintiff .bubble { border-left: 4px solid var(--sp); }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg[data-pos="right"].side-plaintiff .bubble { border-right: 4px solid var(--sp); }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg[data-pos="left"].side-defense .bubble { border-left: 6px double var(--sp); }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg[data-pos="right"].side-defense .bubble { border-right: 6px double var(--sp); }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg.side-court .bubble { border-top: 4px solid var(--sp); }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg.side-staff .bubble { border: 1px dashed var(--sp); }
 /* Interjections: someone other than the two in the exchange. Smaller and set in. */
-[data-layout="exchange"] .seg.interject .bubble { font-size: 0.9em; max-width: min(34rem, 74%); }
-[data-layout="exchange"] .seg.interject[data-pos="left"] { margin-left: 2.5rem; }
-[data-layout="exchange"] .seg.interject[data-pos="right"] { margin-right: 2.5rem; }
-[data-layout="exchange"] .seg.interject .badge { width: 26px; height: 26px; font-size: 10px; }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg.interject .bubble { font-size: 0.9em; max-width: min(34rem, 74%); }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg.interject[data-pos="left"] { margin-left: 2.5rem; }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg.interject[data-pos="right"] { margin-right: 2.5rem; }
+:is([data-layout="exchange"], [data-layout="examiner"]) .seg.interject .badge { width: 26px; height: 26px; font-size: 10px; }
 
 /* Zones: each examination or argument is a band tinted by the side running
    it, with a label in words pinned under the toolbar. */
 .zone-label { display: none; }
-[data-layout="exchange"] .zone.lead-plaintiff { --zone: var(--c-plaintiff); }
-[data-layout="exchange"] .zone.lead-defense { --zone: var(--c-defense); }
-[data-layout="exchange"] .zone.lead-court { --zone: var(--c-court); }
-[data-layout="exchange"] .zone:is(.lead-plaintiff, .lead-defense, .lead-court) {
+:is([data-layout="exchange"], [data-layout="examiner"]) .zone.lead-plaintiff { --zone: var(--c-plaintiff); }
+:is([data-layout="exchange"], [data-layout="examiner"]) .zone.lead-defense { --zone: var(--c-defense); }
+:is([data-layout="exchange"], [data-layout="examiner"]) .zone.lead-court { --zone: var(--c-court); }
+:is([data-layout="exchange"], [data-layout="examiner"]) .zone:is(.lead-plaintiff, .lead-defense, .lead-court) {
   --zone-bg: color-mix(in srgb, var(--zone) var(--zone-tint), var(--bg));
   background: var(--zone-bg);
   border-left: 3px solid color-mix(in srgb, var(--zone) 45%, var(--bg));
@@ -403,7 +403,7 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
   padding: 2px 12px 8px;
   border-radius: 8px;
 }
-[data-layout="exchange"] .zone .zone-label {
+:is([data-layout="exchange"], [data-layout="examiner"]) .zone .zone-label {
   display: block;
   position: sticky;
   top: var(--tools-h, 0px);
@@ -419,15 +419,21 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
 /* Section background setting: tint (default), stripes or none. Bubbles keep
    their own solid backgrounds; the label keeps a solid tint so it stays
    readable over the stripes. */
-[data-layout="exchange"][data-band="stripes"] .zone:is(.lead-plaintiff, .lead-defense, .lead-court) {
+:is([data-layout="exchange"], [data-layout="examiner"])[data-band="stripes"] .zone:is(.lead-plaintiff, .lead-defense, .lead-court) {
   background: repeating-linear-gradient(
-    45deg,
+    var(--stripe-angle),
     color-mix(in srgb, var(--zone) var(--zone-stripe), var(--bg)) 0 2px,
     var(--bg) 2px 12px
   );
 }
-[data-layout="exchange"][data-band="none"] .zone:is(.lead-plaintiff, .lead-defense, .lead-court) { background: transparent; }
-[data-layout="exchange"][data-band="none"] .zone .zone-label { background: var(--bg); }
+/* Stripe direction by who leads: plaintiff ⟋, defense ⟍, the Court vertical. */
+.zone.lead-plaintiff { --stripe-angle: 135deg; }
+.zone.lead-defense { --stripe-angle: 45deg; }
+.zone.lead-court { --stripe-angle: 90deg; }
+/* The edge sits on the leading party's side. */
+:is([data-layout="exchange"], [data-layout="examiner"]) .zone.lead-defense { border-left: 0; border-right: 3px solid color-mix(in srgb, var(--zone) 45%, var(--bg)); }
+:is([data-layout="exchange"], [data-layout="examiner"])[data-band="none"] .zone:is(.lead-plaintiff, .lead-defense, .lead-court) { background: transparent; }
+:is([data-layout="exchange"], [data-layout="examiner"])[data-band="none"] .zone .zone-label { background: var(--bg); }
 
 /* Script: badge, name column, text. */
 [data-layout="script"] .seg {
@@ -487,8 +493,8 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
 .k-front .ln.blank { display: none; }
 .lines .k-front .ln.blank { display: block; }
 .k-front .say { font-style: normal; color: var(--text); font-size: 0.9em; }
-:is([data-layout="chat"], [data-layout="exchange"]) .seg.k-front { text-align: left; }
-:is([data-layout="chat"], [data-layout="exchange"]) .seg.k-front .bubble { flex: 1; max-width: 40rem; border: 1px solid var(--line); background: var(--surface); padding: 8px 12px; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .seg.k-front { text-align: left; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .seg.k-front .bubble { flex: 1; max-width: 40rem; border: 1px solid var(--line); background: var(--surface); padding: 8px 12px; }
 .ln.hit { background: var(--hit); border-radius: 2px; }
 
 /* Line numbers: the transcript's own line breaks, every page:line in the margin. */
@@ -510,9 +516,9 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
 .lines .ln.blank { display: block; }
 .lines .pb { display: block; width: fit-content; margin: 8px 0 4px 4.2rem; border: 0; padding: 0; font-size: 12px; }
 .lines .who .sref { display: none; }
-:is([data-layout="chat"], [data-layout="exchange"]).lines .ln { padding-left: 3.4rem; }
-:is([data-layout="chat"], [data-layout="exchange"]).lines .ln .ref { width: 2.9rem; }
-:is([data-layout="chat"], [data-layout="exchange"]).lines .pb { margin-left: 3.4rem; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]).lines .ln { padding-left: 3.4rem; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]).lines .ln .ref { width: 2.9rem; }
+:is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]).lines .pb { margin-left: 3.4rem; }
 
 /* Footnotes: lines the hashing review cites. */
 .fn {
@@ -550,14 +556,14 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
 
 
 @media (max-width: 640px) {
-  [data-layout="exchange"] .seg.interject[data-pos="left"] { margin-left: 1rem; }
-  [data-layout="exchange"] .seg.interject[data-pos="right"] { margin-right: 1rem; }
-  [data-layout="exchange"] .seg.interject .bubble { max-width: calc(100% - 34px); }
-  [data-layout="exchange"] .seg[data-pos="center"]:not(.side-none) .bubble { width: 100%; }
-  [data-layout="exchange"] .zone:is(.lead-plaintiff, .lead-defense, .lead-court) { margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; }
-  [data-layout="exchange"] .zone .zone-label { margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; font-size: 14px; }
-  :is([data-layout="chat"], [data-layout="exchange"]) .bubble { max-width: calc(100% - 42px); }
-  :is([data-layout="chat"], [data-layout="exchange"]) .seg.side-court .bubble, :is([data-layout="chat"], [data-layout="exchange"]) .seg.side-staff .bubble { width: 100%; max-width: 100%; }
+  :is([data-layout="exchange"], [data-layout="examiner"]) .seg.interject[data-pos="left"] { margin-left: 1rem; }
+  :is([data-layout="exchange"], [data-layout="examiner"]) .seg.interject[data-pos="right"] { margin-right: 1rem; }
+  :is([data-layout="exchange"], [data-layout="examiner"]) .seg.interject .bubble { max-width: calc(100% - 34px); }
+  :is([data-layout="exchange"], [data-layout="examiner"]) .seg[data-pos="center"]:not(.side-none) .bubble { width: 100%; }
+  :is([data-layout="exchange"], [data-layout="examiner"]) .zone:is(.lead-plaintiff, .lead-defense, .lead-court) { margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; }
+  :is([data-layout="exchange"], [data-layout="examiner"]) .zone .zone-label { margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; font-size: 14px; }
+  :is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .bubble { max-width: calc(100% - 42px); }
+  :is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .seg.side-court .bubble, :is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]) .seg.side-staff .bubble { width: 100%; max-width: 100%; }
   [data-layout="script"] .seg { grid-template-columns: 26px minmax(0, 1fr); gap: 2px 8px; }
   [data-layout="script"] .badge { width: 26px; height: 26px; font-size: 10px; grid-row: 1; }
   [data-layout="script"] .who { grid-column: 2; padding-top: 0.15em; }
@@ -566,9 +572,9 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
   [data-layout="script"] .say { grid-column: 1 / -1; }
   [data-layout="script"].no-badges .seg { grid-template-columns: minmax(0, 1fr); }
   [data-layout="script"].no-badges .who, [data-layout="script"].no-badges .say { grid-column: 1; }
-  .lines .ln, :is([data-layout="chat"], [data-layout="exchange"]).lines .ln { padding-left: 3.1rem; }
-  .lines .ln .ref, :is([data-layout="chat"], [data-layout="exchange"]).lines .ln .ref { width: 2.7rem; font-size: 11px; }
-  .lines .pb, :is([data-layout="chat"], [data-layout="exchange"]).lines .pb { margin-left: 3.1rem; }
+  .lines .ln, :is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]).lines .ln { padding-left: 3.1rem; }
+  .lines .ln .ref, :is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]).lines .ln .ref { width: 2.7rem; font-size: 11px; }
+  .lines .pb, :is([data-layout="chat"], [data-layout="exchange"], [data-layout="examiner"]).lines .pb { margin-left: 3.1rem; }
   .who .desc { display: none; }
 }
 

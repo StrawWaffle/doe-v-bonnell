@@ -88,16 +88,23 @@ function rangeText(seg: PayloadSegment) {
 const SPOKEN_KINDS = new Set(["speech", "qa", "note", "heading", "unknown"]);
 
 // ------------------------------------------------------------ Exchange
-// In the Exchange layout a turn's position comes from its role in the
-// section, not from the speaker's party: in an examination the examiner is
-// on the left and the witness on the right; in argument the arguing lawyer
-// is on the left and the Court on the right. Anyone else speaking is an
-// interjection on the side of their party's role (opposing counsel joins the
-// witness's side). Procedural parts fall back to party sides.
+// In the Exchange layouts a turn's position comes from its role in the
+// section, not only from the speaker's party. In an examination the examiner
+// faces the witness; in argument the arguing lawyer faces the Court. Anyone
+// else speaking is an interjection: co-counsel stays with the lead, opposing
+// counsel sits on the other side. Procedural parts use party sides.
+//
+// Two variants:
+//   led       (the "Exchange" layout) the lead sits on their party's side:
+//             plaintiff's counsel and the Court on the left, defense counsel
+//             on the right, and whoever faces them on the other side.
+//   examiner  ("Examiner left") the lead is always on the left.
 
 export type Pos = "left" | "right" | "center";
+export type Variant = "led" | "examiner";
 
 const SIDE_WORD: Record<string, string> = { plaintiff: "plaintiff", defense: "defense", court: "the Court" };
+const other = (p: Pos): Pos => (p === "left" ? "right" : "left");
 
 function partyPos(speaker: Speaker): Pos {
   return speaker.side === "plaintiff" ? "left" : speaker.side === "defense" ? "right" : "center";
@@ -108,20 +115,27 @@ export function exchangePos(
   speaker: Speaker,
   section: PayloadSection | undefined,
   who: Map<string, Speaker>,
+  variant: Variant,
 ): { pos: Pos; interject: boolean } {
   const neutral = seg.kind === "note" || seg.kind === "heading" || seg.kind === "by" || seg.kind === "front";
   if (neutral || speaker.side === "staff" || speaker.side === "none") return { pos: "center", interject: false };
   if (!section || section.mode === "procedural" || !section.lead) return { pos: partyPos(speaker), interject: false };
   const lead = who.get(section.lead)!;
-  if (speaker.key === lead.key) return { pos: "left", interject: false };
+  const leadPos: Pos = variant === "examiner" || lead.side !== "defense" ? "left" : "right";
+  if (speaker.key === lead.key) return { pos: leadPos, interject: false };
   if (section.mode === "exam") {
-    if (speaker.key === section.witness) return { pos: "right", interject: false };
+    if (speaker.key === section.witness) return { pos: other(leadPos), interject: false };
     if (speaker.side === "court") return { pos: "center", interject: false };
   } else if (speaker.side === "court") {
-    return { pos: "right", interject: false };
+    return { pos: other(leadPos), interject: false };
   }
-  // Co-counsel of the lead stays with the lead; everyone else joins the other side.
-  return { pos: speaker.side === lead.side ? "left" : "right", interject: true };
+  return { pos: speaker.side === lead.side ? leadPos : other(leadPos), interject: true };
+}
+
+/** Puts each turn on the side the chosen Exchange variant gives it. */
+export function applyPositions(container: HTMLElement, layout: string) {
+  const key = layout === "examiner" ? "posExaminer" : "posLed";
+  for (const seg of container.querySelectorAll<HTMLElement>(".seg")) seg.dataset.pos = seg.dataset[key];
 }
 
 /** "Mr. Lage (plaintiff) questions Jesús Peña" */
@@ -139,13 +153,15 @@ function renderSegment(
   seg: PayloadSegment,
   speaker: Speaker,
   cites: Map<string, Citation[]>,
-  place: { pos: Pos; interject: boolean },
+  place: { led: Pos; examiner: Pos; interject: boolean },
 ): HTMLElement {
   const neutral = seg.kind === "note" || seg.kind === "heading" || seg.kind === "by" || seg.kind === "front";
   const side = neutral ? "none" : speaker.side;
   const box = el("div", `seg k-${seg.kind} side-${side} sp-${speaker.key}`);
   box.id = seg.id;
-  box.dataset.pos = place.pos;
+  box.dataset.posLed = place.led;
+  box.dataset.posExaminer = place.examiner;
+  box.dataset.pos = place.led;
   if (place.interject) box.classList.add("interject");
   box.dataset.speaker = speaker.key;
   box.dataset.kind = seg.kind;
@@ -294,7 +310,9 @@ export function renderTranscript(payload: Payload, into: HTMLElement, citations:
       zone = z;
     }
     const speaker = who.get(b.speaker)!;
-    zone.append(renderSegment(b, speaker, cites, exchangePos(b, speaker, current, who)));
+    const led = exchangePos(b, speaker, current, who, "led");
+    const examiner = exchangePos(b, speaker, current, who, "examiner");
+    zone.append(renderSegment(b, speaker, cites, { led: led.pos, examiner: examiner.pos, interject: led.interject }));
     segments.push({
       id: b.id,
       index: segments.length,

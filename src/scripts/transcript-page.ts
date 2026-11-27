@@ -1,5 +1,5 @@
 import { fetchEnvelope, forget, unlockFromSaved, unlockWithPassword, type Envelope } from "./unlock";
-import { renderToc, renderTranscript, sectionSpeakers } from "./render";
+import { applyPositions, renderToc, renderTranscript, sectionSpeakers } from "./render";
 import { Reader, WebSpeechVoice, speechSupported, type ReaderSegment, type Voice } from "./reader";
 import { apply, bind, chooseLayout, load, save, type Layout } from "./options";
 import { setupFootnotes } from "./footnotes";
@@ -45,6 +45,7 @@ const syncSwitch = () => {
 };
 const refillOptions = bind($<HTMLFormElement>("#options"), options, (o) => {
   apply(o, article);
+  applyPositions(article, o.layout);
   syncSwitch();
   jumpToHash(false);
 });
@@ -52,6 +53,7 @@ for (const b of switchButtons) {
   b.addEventListener("click", () => {
     chooseLayout(options, b.dataset.layout as Layout);
     apply(options, article);
+    applyPositions(article, options.layout);
     refillOptions();
     syncSwitch();
     jumpToHash(false);
@@ -106,6 +108,7 @@ function jumpToHash(scroll = true) {
 
 function show(payload: Payload) {
   const segments = renderTranscript(payload, article, citations);
+  applyPositions(article, options.layout);
   toc.replaceChildren(renderToc(payload.sections, sectionSpeakers(payload)));
   lockBox.hidden = true;
   app.hidden = false;

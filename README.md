@@ -59,15 +59,18 @@ the source nor the password and publishes the committed ciphertext.
   where the browser has several (`makeVoiceMap`, pitch as a fallback), turns
   read one at a time and long ones split into sentences (Chrome stops long
   utterances). The controls hide where there is no speech synthesis.
-- Layouts: **Exchange** (default) puts whoever runs a part on the left (the
-  examining lawyer, or the lawyer arguing) and whoever answers on the right
-  (the witness, or the Court in argument), the Court's rulings in the middle
-  and anyone else as a smaller interjection; each examination or argument is
-  a band tinted by the side running it, labelled in words. Who runs each part
-  is set in `src/lib/outline.ts` (`mode`, `lead`, `witness`). **By party**
-  (`chat`) puts the plaintiff's side left and the defense right; script and
-  compact are in the options panel.
-- `src/scripts/options.ts`: reading options (layout exchange/chat/script/compact,
+- Layouts: **Exchange** (default) puts the lawyer running a part (examining
+  or arguing) on their party's side, plaintiff left and defense right (the
+  Court left when it questions a witness), facing the witness or the Court;
+  the Court's rulings sit in the middle and anyone else is a smaller
+  interjection. **Examiner left** is the same with the lawyer running the
+  part always on the left. Each examination or argument is a band in the
+  colour of the side running it, labelled in words: stripes (default; ⟋
+  plaintiff, ⟍ defense, vertical for the Court), a tint, or none. Who runs
+  each part is set in `src/lib/outline.ts` (`mode`, `lead`, `witness`).
+  **By party** (`chat`) puts the plaintiff's side left and the defense right
+  throughout; script and compact are in the options panel.
+- `src/scripts/options.ts`: reading options (layout exchange/examiner/chat/script/compact, section background,
   colours, badges, text size, line numbers, announcing speakers, speed),
   kept in localStorage.
 - `src/lib/citations.ts`, `src/lib/cite-ids.mjs`: footnote data built from

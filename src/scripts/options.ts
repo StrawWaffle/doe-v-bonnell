@@ -2,8 +2,12 @@
 // (private windows, previews), so every access is wrapped and the page
 // works with the defaults.
 
-/** exchange: sides by role in the conversation. chat ("By party"): sides by party. */
-export type Layout = "exchange" | "chat" | "script" | "compact";
+/**
+ * exchange: sides by role, the leading lawyer on their party's side.
+ * examiner ("Examiner left"): sides by role, the leading lawyer always left.
+ * chat ("By party"): sides by party.
+ */
+export type Layout = "exchange" | "examiner" | "chat" | "script" | "compact";
 export type Size = "s" | "m" | "l";
 /** Background of the section bands in the Exchange layout. */
 export type Band = "tint" | "stripes" | "none";
@@ -12,6 +16,8 @@ export interface Options {
   layout: Layout;
   /** Set once the reader has picked a layout themselves. */
   layoutChosen: boolean;
+  /** Set once the reader has picked a section background themselves. */
+  bandChosen: boolean;
   colours: boolean;
   badges: boolean;
   size: Size;
@@ -24,10 +30,11 @@ export interface Options {
 export const DEFAULTS: Options = {
   layout: "exchange",
   layoutChosen: false,
+  bandChosen: false,
   colours: true,
   badges: true,
   size: "m",
-  band: "tint",
+  band: "stripes",
   lines: false,
   announce: true,
   rate: 1,
@@ -36,25 +43,37 @@ export const DEFAULTS: Options = {
 const KEY = "doe-v-bonnell:options";
 const OLD_LINES_KEY = "doe-v-bonnell:lines";
 
-const LAYOUTS: Layout[] = ["exchange", "chat", "script", "compact"];
+const LAYOUTS: Layout[] = ["exchange", "examiner", "chat", "script", "compact"];
+/** Version of the saved format; older saves are read as described in load(). */
+const VERSION = 3;
 const SIZES: Size[] = ["s", "m", "l"];
 const BANDS: Band[] = ["tint", "stripes", "none"];
 
 export function load(): Options {
   const o = { ...DEFAULTS };
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Options> | null;
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as (Partial<Options> & { v?: number }) | null;
     if (saved) {
-      // Exchange is the default for anyone who hasn't picked a layout. Options
-      // saved before it existed always stored a layout, so "chat" there (the
-      // old default) counts as not picked; script or compact does.
-      const chosen = saved.layoutChosen === true || (saved.layoutChosen === undefined && (saved.layout === "script" || saved.layout === "compact"));
-      if (chosen && LAYOUTS.includes(saved.layout as Layout)) {
-        o.layout = saved.layout!;
+      // Only the reader's own picks are kept; everything else follows the
+      // current defaults. Older saves:
+      // - before layoutChosen, every save stored a layout: "chat" there was
+      //   the default, script or compact a pick;
+      // - before version 3, "exchange" meant today's "examiner" variant, so a
+      //   pick of it stays that variant;
+      // - before bandChosen, "tint" was the default, stripes or none a pick.
+      let layout = saved.layout as Layout | undefined;
+      const layoutChosen = saved.layoutChosen === true || (saved.layoutChosen === undefined && (layout === "script" || layout === "compact"));
+      if ((saved.v ?? 0) < VERSION && layout === "exchange" && layoutChosen) layout = "examiner";
+      if (layoutChosen && layout && LAYOUTS.includes(layout)) {
+        o.layout = layout;
         o.layoutChosen = true;
       }
+      const bandChosen = saved.bandChosen === true || (saved.bandChosen === undefined && (saved.band === "stripes" || saved.band === "none"));
+      if (bandChosen && BANDS.includes(saved.band as Band)) {
+        o.band = saved.band!;
+        o.bandChosen = true;
+      }
       if (SIZES.includes(saved.size as Size)) o.size = saved.size!;
-      if (BANDS.includes(saved.band as Band)) o.band = saved.band!;
       for (const k of ["colours", "badges", "lines", "announce"] as const) if (typeof saved[k] === "boolean") o[k] = saved[k];
       if (typeof saved.rate === "number" && saved.rate >= 0.5 && saved.rate <= 2) o.rate = saved.rate;
     } else if (localStorage.getItem(OLD_LINES_KEY) === "1") {
@@ -68,7 +87,7 @@ export function load(): Options {
 
 export function save(o: Options) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(o));
+    localStorage.setItem(KEY, JSON.stringify({ ...o, v: VERSION }));
   } catch {
     // not kept
   }
@@ -122,6 +141,7 @@ export function bind(form: HTMLFormElement, o: Options, onChange: (o: Options) =
         break;
       case "band":
         o.band = t.value as Band;
+        o.bandChosen = true;
         break;
       case "colours":
       case "badges":
