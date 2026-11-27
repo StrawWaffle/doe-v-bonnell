@@ -426,10 +426,15 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
     var(--bg) 2px 12px
   );
 }
-/* Stripe direction by who leads: plaintiff ⟋, defense ⟍, the Court vertical. */
+/* Stripe direction by who leads (Examiner left): plaintiff ⟋, defense ⟍, the Court vertical. */
 .zone.lead-plaintiff { --stripe-angle: 135deg; }
 .zone.lead-defense { --stripe-angle: 45deg; }
 .zone.lead-court { --stripe-angle: 90deg; }
+/* In Exchange (the lead on their party's side) the stripes are mirrored:
+   examiner left (plaintiff) , examiner right (defense) /, so the stripes
+   slope down from the examiner towards the examinee. */
+[data-layout="exchange"] .zone.lead-plaintiff { --stripe-angle: 45deg; }
+[data-layout="exchange"] .zone.lead-defense { --stripe-angle: 135deg; }
 /* The edge sits on the leading party's side. */
 :is([data-layout="exchange"], [data-layout="examiner"]) .zone.lead-defense { border-left: 0; border-right: 3px solid color-mix(in srgb, var(--zone) 45%, var(--bg)); }
 :is([data-layout="exchange"], [data-layout="examiner"])[data-band="none"] .zone:is(.lead-plaintiff, .lead-defense, .lead-court) { background: transparent; }
