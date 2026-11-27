@@ -87,11 +87,66 @@ function rangeText(seg: PayloadSegment) {
 
 const SPOKEN_KINDS = new Set(["speech", "qa", "note", "heading", "unknown"]);
 
-function renderSegment(seg: PayloadSegment, speaker: Speaker, cites: Map<string, Citation[]>): HTMLElement {
+// ------------------------------------------------------------ Exchange
+// In the Exchange layout a turn's position comes from its role in the
+// section, not from the speaker's party: in an examination the examiner is
+// on the left and the witness on the right; in argument the arguing lawyer
+// is on the left and the Court on the right. Anyone else speaking is an
+// interjection on the side of their party's role (opposing counsel joins the
+// witness's side). Procedural parts fall back to party sides.
+
+export type Pos = "left" | "right" | "center";
+
+const SIDE_WORD: Record<string, string> = { plaintiff: "plaintiff", defense: "defense", court: "the Court" };
+
+function partyPos(speaker: Speaker): Pos {
+  return speaker.side === "plaintiff" ? "left" : speaker.side === "defense" ? "right" : "center";
+}
+
+export function exchangePos(
+  seg: PayloadSegment,
+  speaker: Speaker,
+  section: PayloadSection | undefined,
+  who: Map<string, Speaker>,
+): { pos: Pos; interject: boolean } {
+  const neutral = seg.kind === "note" || seg.kind === "heading" || seg.kind === "by" || seg.kind === "front";
+  if (neutral || speaker.side === "staff" || speaker.side === "none") return { pos: "center", interject: false };
+  if (!section || section.mode === "procedural" || !section.lead) return { pos: partyPos(speaker), interject: false };
+  const lead = who.get(section.lead)!;
+  if (speaker.key === lead.key) return { pos: "left", interject: false };
+  if (section.mode === "exam") {
+    if (speaker.key === section.witness) return { pos: "right", interject: false };
+    if (speaker.side === "court") return { pos: "center", interject: false };
+  } else if (speaker.side === "court") {
+    return { pos: "right", interject: false };
+  }
+  // Co-counsel of the lead stays with the lead; everyone else joins the other side.
+  return { pos: speaker.side === lead.side ? "left" : "right", interject: true };
+}
+
+/** "Mr. Lage (plaintiff) questions Jesús Peña" */
+export function zoneLabel(section: PayloadSection, who: Map<string, Speaker>): string | undefined {
+  if (section.mode === "procedural" || !section.lead) return undefined;
+  const lead = who.get(section.lead)!;
+  if (section.mode === "exam") {
+    const witness = who.get(section.witness!)!;
+    return lead.side === "court" ? `The Court questions ${witness.name}` : `${lead.name} (${SIDE_WORD[lead.side]}) questions ${witness.name}`;
+  }
+  return `${lead.name} (${SIDE_WORD[lead.side]}) argues to the Court`;
+}
+
+function renderSegment(
+  seg: PayloadSegment,
+  speaker: Speaker,
+  cites: Map<string, Citation[]>,
+  place: { pos: Pos; interject: boolean },
+): HTMLElement {
   const neutral = seg.kind === "note" || seg.kind === "heading" || seg.kind === "by" || seg.kind === "front";
   const side = neutral ? "none" : speaker.side;
   const box = el("div", `seg k-${seg.kind} side-${side} sp-${speaker.key}`);
   box.id = seg.id;
+  box.dataset.pos = place.pos;
+  if (place.interject) box.classList.add("interject");
   box.dataset.speaker = speaker.key;
   box.dataset.kind = seg.kind;
   if (seg.qa) box.dataset.qa = seg.qa;
@@ -216,15 +271,30 @@ export function renderTranscript(payload: Payload, into: HTMLElement, citations:
     });
   walk(payload.sections);
 
+  // Each section's turns sit in a zone: the Exchange layout tints it by the
+  // side running it and pins a label saying who that is.
   const frag = document.createDocumentFragment();
+  let zone: HTMLElement | DocumentFragment = frag;
+  let current: PayloadSection | undefined;
   const segments: ReaderSegment[] = [];
   for (const b of payload.blocks) {
-    for (const s of startsAt.get(b.id) ?? []) {
-      // The legend goes under the innermost heading only.
-      frag.append(...renderSection(s, s.children.length ? undefined : people.get(s.id)));
+    const starting = startsAt.get(b.id) ?? [];
+    if (starting.length) {
+      current = starting[starting.length - 1]!; // the innermost
+      const z = el("section", `zone mode-${current.mode}`);
+      if (current.lead) z.classList.add(`lead-${who.get(current.lead)!.side}`);
+      z.setAttribute("aria-labelledby", current.id);
+      for (const s of starting) {
+        // The legend goes under the innermost heading only.
+        z.append(...renderSection(s, s.children.length ? undefined : people.get(s.id)));
+      }
+      const label = zoneLabel(current, who);
+      if (label) [...z.querySelectorAll(".sec")].pop()!.after(el("p", "zone-label", label));
+      frag.append(z);
+      zone = z;
     }
     const speaker = who.get(b.speaker)!;
-    frag.append(renderSegment(b, speaker, cites));
+    zone.append(renderSegment(b, speaker, cites, exchangePos(b, speaker, current, who)));
     segments.push({
       id: b.id,
       index: segments.length,

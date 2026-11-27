@@ -1,7 +1,7 @@
 import { fetchEnvelope, forget, unlockFromSaved, unlockWithPassword, type Envelope } from "./unlock";
 import { renderToc, renderTranscript, sectionSpeakers } from "./render";
 import { Reader, WebSpeechVoice, speechSupported, type ReaderSegment, type Voice } from "./reader";
-import { apply, bind, load, save } from "./options";
+import { apply, bind, chooseLayout, load, save, type Layout } from "./options";
 import { setupFootnotes } from "./footnotes";
 import type { Payload } from "../lib/transcript";
 import type { Citation } from "../lib/citations";
@@ -36,10 +36,37 @@ declare global {
 
 const options = load();
 apply(options, article);
-bind($<HTMLFormElement>("#options"), options, (o) => {
+// The toolbar's two-way switch (Exchange / By party) and the options panel
+// change the same setting; each keeps the other in sync. With script or
+// compact active, neither side of the switch is pressed.
+const switchButtons = [...document.querySelectorAll<HTMLButtonElement>("#layout-switch button")];
+const syncSwitch = () => {
+  for (const b of switchButtons) b.setAttribute("aria-pressed", String(b.dataset.layout === options.layout));
+};
+const refillOptions = bind($<HTMLFormElement>("#options"), options, (o) => {
   apply(o, article);
+  syncSwitch();
   jumpToHash(false);
 });
+for (const b of switchButtons) {
+  b.addEventListener("click", () => {
+    chooseLayout(options, b.dataset.layout as Layout);
+    apply(options, article);
+    refillOptions();
+    syncSwitch();
+    jumpToHash(false);
+  });
+}
+syncSwitch();
+
+// The Exchange layout pins each section's label under the sticky toolbar.
+const toolsBar = $<HTMLElement>("#reader-tools");
+const setToolsHeight = () => {
+  const sticky = getComputedStyle(toolsBar).position === "sticky";
+  document.documentElement.style.setProperty("--tools-h", sticky ? `${toolsBar.offsetHeight}px` : "0px");
+};
+if (typeof ResizeObserver === "function") new ResizeObserver(setToolsHeight).observe(toolsBar);
+window.addEventListener("resize", setToolsHeight);
 
 // ------------------------------------------------------------- deep links
 

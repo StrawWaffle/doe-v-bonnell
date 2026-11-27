@@ -82,12 +82,24 @@ export interface Segment {
   exam?: { type: string; examiner: string; witness: string };
 }
 
+/**
+ * Who runs a section, for the Exchange layout: in an examination the
+ * examiner (lead) and the witness; in argument the arguing lawyer (lead).
+ * Procedural parts have neither.
+ */
+export type SectionMode = "exam" | "argument" | "procedural";
+
 export interface Section {
   id: string;
   title: string;
   level: 1 | 2;
   start: string;
   segmentId: string;
+  mode: SectionMode;
+  /** Speaker key of the examiner or arguing lawyer. */
+  lead?: string;
+  /** Speaker key of the witness, in an examination. */
+  witness?: string;
   children: Section[];
 }
 
@@ -337,7 +349,20 @@ export function parse(text: string): Parsed {
     if (entry.exam && !(s.kind === "heading" && s.label.startsWith(entry.exam))) {
       throw new Error(`Outline: ${entry.ref} is not a ${entry.exam} EXAMINATION heading`);
     }
-    const section: Section = { id: slug(entry.title, entry.ref), title: entry.title, level: entry.level, start: entry.ref, segmentId: s.id, children: [] };
+    const section: Section = {
+      id: slug(entry.title, entry.ref),
+      title: entry.title,
+      level: entry.level,
+      start: entry.ref,
+      segmentId: s.id,
+      mode: entry.mode,
+      ...(entry.lead ? { lead: entry.lead } : {}),
+      ...(entry.witness ? { witness: entry.witness } : {}),
+      children: [],
+    };
+    for (const k of [entry.lead, entry.witness]) if (k && !(k in speakers)) throw new Error(`Outline: unknown speaker "${k}"`);
+    if (entry.mode === "exam" && !(entry.lead && entry.witness)) throw new Error(`Outline: ${entry.ref} needs a lead and a witness`);
+    if (entry.mode === "argument" && !entry.lead) throw new Error(`Outline: ${entry.ref} needs a lead`);
     if (entry.level === 1 || sections.length === 0) sections.push(section);
     else sections[sections.length - 1]!.children.push(section);
   }
@@ -415,6 +440,9 @@ export interface PayloadSection {
   level: 1 | 2;
   start: string;
   segmentId: string;
+  mode: SectionMode;
+  lead?: string;
+  witness?: string;
   children: PayloadSection[];
 }
 

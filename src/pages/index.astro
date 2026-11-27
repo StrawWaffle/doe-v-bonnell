@@ -43,9 +43,10 @@ const citations = extractCitations(review);
           <li>Page and line numbers are the court reporter's, so citations read "Tr. page:line".</li>
           <li>This site withholds the names and initials of protected people and non-parties, and the reporter's email address; those show as a label such as <span class="withheld">Witness A</span> or <span class="withheld">Non-party 1</span>. The same label means the same person throughout, so you can follow who is being talked about.</li>
           <li>
-            The plaintiff's side is on the left with round badges, the defense on the right with square ones, and the
-            Court in the middle with an eight-sided badge. Lines marked <span class="fn sample">R</span> are cited in the
-            hashing review.
+            Badges show who is speaking: round for the plaintiff's side, square for the defense, eight-sided for the
+            Court. In the Exchange layout whoever runs a part (the examining lawyer, or the lawyer arguing) is on the
+            left and the person answering on the right; "By party" puts the plaintiff's side left and the defense right.
+            Lines marked <span class="fn sample">R</span> are cited in the hashing review.
           </li>
         </ul>
       </section>
@@ -86,12 +87,17 @@ const citations = extractCitations(review);
           <span id="sp-now" class="now" role="status" aria-live="polite"></span>
         </div>
 
+        <div id="layout-switch" class="layout-switch" role="group" aria-label="Layout">
+          <button type="button" data-layout="exchange" aria-pressed="true">Exchange</button>
+          <button type="button" data-layout="chat" aria-pressed="false">By party</button>
+        </div>
         <details class="options">
           <summary>Reading options</summary>
           <form id="options">
             <fieldset>
               <legend>Layout</legend>
-              <label><input type="radio" name="layout" value="chat" /> Chat</label>
+              <label><input type="radio" name="layout" value="exchange" /> Exchange: questioner left, answerer right</label>
+              <label><input type="radio" name="layout" value="chat" /> By party: plaintiff left, defense right</label>
               <label><input type="radio" name="layout" value="script" /> Script</label>
               <label><input type="radio" name="layout" value="compact" /> Compact</label>
             </fieldset>
@@ -114,7 +120,7 @@ const citations = extractCitations(review);
       </div>
 
       <article id="reader-app" data-base={base} hidden>
-        <div id="transcript" class="transcript" data-layout="chat" data-size="m"></div>
+        <div id="transcript" class="transcript" data-layout="exchange" data-size="m"></div>
       </article>
     </main>
   </div>

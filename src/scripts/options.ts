@@ -2,11 +2,14 @@
 // (private windows, previews), so every access is wrapped and the page
 // works with the defaults.
 
-export type Layout = "chat" | "script" | "compact";
+/** exchange: sides by role in the conversation. chat ("By party"): sides by party. */
+export type Layout = "exchange" | "chat" | "script" | "compact";
 export type Size = "s" | "m" | "l";
 
 export interface Options {
   layout: Layout;
+  /** Set once the reader has picked a layout themselves. */
+  layoutChosen: boolean;
   colours: boolean;
   badges: boolean;
   size: Size;
@@ -16,7 +19,8 @@ export interface Options {
 }
 
 export const DEFAULTS: Options = {
-  layout: "chat",
+  layout: "exchange",
+  layoutChosen: false,
   colours: true,
   badges: true,
   size: "m",
@@ -28,7 +32,7 @@ export const DEFAULTS: Options = {
 const KEY = "doe-v-bonnell:options";
 const OLD_LINES_KEY = "doe-v-bonnell:lines";
 
-const LAYOUTS: Layout[] = ["chat", "script", "compact"];
+const LAYOUTS: Layout[] = ["exchange", "chat", "script", "compact"];
 const SIZES: Size[] = ["s", "m", "l"];
 
 export function load(): Options {
@@ -36,7 +40,14 @@ export function load(): Options {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Options> | null;
     if (saved) {
-      if (LAYOUTS.includes(saved.layout as Layout)) o.layout = saved.layout!;
+      // Exchange is the default for anyone who hasn't picked a layout. Options
+      // saved before it existed always stored a layout, so "chat" there (the
+      // old default) counts as not picked; script or compact does.
+      const chosen = saved.layoutChosen === true || (saved.layoutChosen === undefined && (saved.layout === "script" || saved.layout === "compact"));
+      if (chosen && LAYOUTS.includes(saved.layout as Layout)) {
+        o.layout = saved.layout!;
+        o.layoutChosen = true;
+      }
       if (SIZES.includes(saved.size as Size)) o.size = saved.size!;
       for (const k of ["colours", "badges", "lines", "announce"] as const) if (typeof saved[k] === "boolean") o[k] = saved[k];
       if (typeof saved.rate === "number" && saved.rate >= 0.5 && saved.rate <= 2) o.rate = saved.rate;
@@ -66,26 +77,37 @@ export function apply(o: Options, container: HTMLElement) {
   container.classList.toggle("no-badges", !o.badges);
 }
 
-/** Wires the options form: fills it from `o`, saves and applies on change. */
-export function bind(form: HTMLFormElement, o: Options, onChange: (o: Options) => void) {
+/** Sets the layout as the reader's own choice, saves and applies it. */
+export function chooseLayout(o: Options, layout: Layout) {
+  o.layout = layout;
+  o.layoutChosen = true;
+  save(o);
+}
+
+/** Wires the options form: fills it from `o`, saves and applies on change. Returns a refresh function. */
+export function bind(form: HTMLFormElement, o: Options, onChange: (o: Options) => void): () => void {
   const set = (name: string, value: string) => {
     for (const input of form.querySelectorAll<HTMLInputElement>(`[name="${name}"]`)) {
       if (input.type === "radio") input.checked = input.value === value;
       else if (input.type === "checkbox") input.checked = value === "true";
     }
   };
-  set("layout", o.layout);
-  set("size", o.size);
-  set("colours", String(o.colours));
-  set("badges", String(o.badges));
-  set("lines", String(o.lines));
-  set("announce", String(o.announce));
+  const fill = () => {
+    set("layout", o.layout);
+    set("size", o.size);
+    set("colours", String(o.colours));
+    set("badges", String(o.badges));
+    set("lines", String(o.lines));
+    set("announce", String(o.announce));
+  };
+  fill();
 
   form.addEventListener("change", (e) => {
     const t = e.target as HTMLInputElement;
     switch (t.name) {
       case "layout":
         o.layout = t.value as Layout;
+        o.layoutChosen = true;
         break;
       case "size":
         o.size = t.value as Size;
@@ -103,4 +125,5 @@ export function bind(form: HTMLFormElement, o: Options, onChange: (o: Options) =
     onChange(o);
   });
   form.addEventListener("submit", (e) => e.preventDefault());
+  return fill;
 }

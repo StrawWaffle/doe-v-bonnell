@@ -59,7 +59,15 @@ the source nor the password and publishes the committed ciphertext.
   where the browser has several (`makeVoiceMap`, pitch as a fallback), turns
   read one at a time and long ones split into sentences (Chrome stops long
   utterances). The controls hide where there is no speech synthesis.
-- `src/scripts/options.ts`: reading options (layout chat/script/compact,
+- Layouts: **Exchange** (default) puts whoever runs a part on the left (the
+  examining lawyer, or the lawyer arguing) and whoever answers on the right
+  (the witness, or the Court in argument), the Court's rulings in the middle
+  and anyone else as a smaller interjection; each examination or argument is
+  a band tinted by the side running it, labelled in words. Who runs each part
+  is set in `src/lib/outline.ts` (`mode`, `lead`, `witness`). **By party**
+  (`chat`) puts the plaintiff's side left and the defense right; script and
+  compact are in the options panel.
+- `src/scripts/options.ts`: reading options (layout exchange/chat/script/compact,
   colours, badges, text size, line numbers, announcing speakers, speed),
   kept in localStorage.
 - `src/lib/citations.ts`, `src/lib/cite-ids.mjs`: footnote data built from
