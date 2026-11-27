@@ -395,6 +395,9 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
 :is([data-layout="exchange"], [data-layout="examiner"]) .zone.lead-plaintiff { --zone: var(--c-plaintiff); }
 :is([data-layout="exchange"], [data-layout="examiner"]) .zone.lead-defense { --zone: var(--c-defense); }
 :is([data-layout="exchange"], [data-layout="examiner"]) .zone.lead-court { --zone: var(--c-court); }
+/* Arguments are a lawyer answering to the Court, so their zone takes the
+   Court's grey; the stripe direction still follows the arguing party. */
+:is([data-layout="exchange"], [data-layout="examiner"]) .zone.mode-argument { --zone: var(--c-court); }
 :is([data-layout="exchange"], [data-layout="examiner"]) .zone:is(.lead-plaintiff, .lead-defense, .lead-court) {
   --zone-bg: color-mix(in srgb, var(--zone) var(--zone-tint), var(--bg));
   background: var(--zone-bg);
