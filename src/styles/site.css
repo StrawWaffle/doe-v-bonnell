@@ -17,7 +17,8 @@
   --ink: #161412;
   --ink-court: #ffffff;
   --tint: 9%;
-  --zone-tint: 7%;
+  --zone-tint: 3.5%;
+  --zone-stripe: 12%;
   --serif: "Iowan Old Style", "Charter", "Bitstream Charter", "Sitka Text", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 }
@@ -40,7 +41,8 @@
     --c-witness: #00a888;
     --ink-court: #161412;
     --tint: 13%;
-    --zone-tint: 11%;
+    --zone-tint: 5.5%;
+    --zone-stripe: 15%;
   }
 }
 
@@ -61,7 +63,8 @@
   --c-witness: #00a888;
   --ink-court: #161412;
   --tint: 13%;
-  --zone-tint: 11%;
+  --zone-tint: 5.5%;
+  --zone-stripe: 15%;
 }
 
 * { box-sizing: border-box; }
@@ -395,6 +398,7 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
 [data-layout="exchange"] .zone:is(.lead-plaintiff, .lead-defense, .lead-court) {
   --zone-bg: color-mix(in srgb, var(--zone) var(--zone-tint), var(--bg));
   background: var(--zone-bg);
+  border-left: 3px solid color-mix(in srgb, var(--zone) 45%, var(--bg));
   margin: 8px -12px 16px;
   padding: 2px 12px 8px;
   border-radius: 8px;
@@ -412,6 +416,18 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
   font-weight: 600;
 }
 .no-colour .zone { --zone: var(--dim); }
+/* Section background setting: tint (default), stripes or none. Bubbles keep
+   their own solid backgrounds; the label keeps a solid tint so it stays
+   readable over the stripes. */
+[data-layout="exchange"][data-band="stripes"] .zone:is(.lead-plaintiff, .lead-defense, .lead-court) {
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--zone) var(--zone-stripe), var(--bg)) 0 2px,
+    var(--bg) 2px 12px
+  );
+}
+[data-layout="exchange"][data-band="none"] .zone:is(.lead-plaintiff, .lead-defense, .lead-court) { background: transparent; }
+[data-layout="exchange"][data-band="none"] .zone .zone-label { background: var(--bg); }
 
 /* Script: badge, name column, text. */
 [data-layout="script"] .seg {

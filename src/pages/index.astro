@@ -102,6 +102,12 @@ const citations = extractCitations(review);
               <label><input type="radio" name="layout" value="compact" /> Compact</label>
             </fieldset>
             <fieldset>
+              <legend>Section background (Exchange layout)</legend>
+              <label><input type="radio" name="band" value="tint" /> Tint</label>
+              <label><input type="radio" name="band" value="stripes" /> Stripes</label>
+              <label><input type="radio" name="band" value="none" /> None</label>
+            </fieldset>
+            <fieldset>
               <legend>Text size</legend>
               <label><input type="radio" name="size" value="s" /> Small</label>
               <label><input type="radio" name="size" value="m" /> Medium</label>
@@ -120,7 +126,7 @@ const citations = extractCitations(review);
       </div>
 
       <article id="reader-app" data-base={base} hidden>
-        <div id="transcript" class="transcript" data-layout="exchange" data-size="m"></div>
+        <div id="transcript" class="transcript" data-layout="exchange" data-size="m" data-band="tint"></div>
       </article>
     </main>
   </div>

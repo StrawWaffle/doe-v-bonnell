@@ -5,6 +5,8 @@
 /** exchange: sides by role in the conversation. chat ("By party"): sides by party. */
 export type Layout = "exchange" | "chat" | "script" | "compact";
 export type Size = "s" | "m" | "l";
+/** Background of the section bands in the Exchange layout. */
+export type Band = "tint" | "stripes" | "none";
 
 export interface Options {
   layout: Layout;
@@ -13,6 +15,7 @@ export interface Options {
   colours: boolean;
   badges: boolean;
   size: Size;
+  band: Band;
   lines: boolean;
   announce: boolean;
   rate: number;
@@ -24,6 +27,7 @@ export const DEFAULTS: Options = {
   colours: true,
   badges: true,
   size: "m",
+  band: "tint",
   lines: false,
   announce: true,
   rate: 1,
@@ -34,6 +38,7 @@ const OLD_LINES_KEY = "doe-v-bonnell:lines";
 
 const LAYOUTS: Layout[] = ["exchange", "chat", "script", "compact"];
 const SIZES: Size[] = ["s", "m", "l"];
+const BANDS: Band[] = ["tint", "stripes", "none"];
 
 export function load(): Options {
   const o = { ...DEFAULTS };
@@ -49,6 +54,7 @@ export function load(): Options {
         o.layoutChosen = true;
       }
       if (SIZES.includes(saved.size as Size)) o.size = saved.size!;
+      if (BANDS.includes(saved.band as Band)) o.band = saved.band!;
       for (const k of ["colours", "badges", "lines", "announce"] as const) if (typeof saved[k] === "boolean") o[k] = saved[k];
       if (typeof saved.rate === "number" && saved.rate >= 0.5 && saved.rate <= 2) o.rate = saved.rate;
     } else if (localStorage.getItem(OLD_LINES_KEY) === "1") {
@@ -72,6 +78,7 @@ export function save(o: Options) {
 export function apply(o: Options, container: HTMLElement) {
   container.dataset.layout = o.layout;
   container.dataset.size = o.size;
+  container.dataset.band = o.band;
   container.classList.toggle("lines", o.lines);
   container.classList.toggle("no-colour", !o.colours);
   container.classList.toggle("no-badges", !o.badges);
@@ -95,6 +102,7 @@ export function bind(form: HTMLFormElement, o: Options, onChange: (o: Options) =
   const fill = () => {
     set("layout", o.layout);
     set("size", o.size);
+    set("band", o.band);
     set("colours", String(o.colours));
     set("badges", String(o.badges));
     set("lines", String(o.lines));
@@ -111,6 +119,9 @@ export function bind(form: HTMLFormElement, o: Options, onChange: (o: Options) =
         break;
       case "size":
         o.size = t.value as Size;
+        break;
+      case "band":
+        o.band = t.value as Band;
         break;
       case "colours":
       case "badges":
