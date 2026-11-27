@@ -60,16 +60,39 @@ if (check) process.exit(0);
 
 // Compressed before encryption: ciphertext doesn't compress in transit.
 const plain = gzipSync(new TextEncoder().encode(JSON.stringify(payload)), { level: 9 });
-const salt = crypto.getRandomValues(new Uint8Array(16));
-const iv = crypto.getRandomValues(new Uint8Array(12));
 const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-const key = await crypto.subtle.deriveKey(
-  { name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS },
-  base,
-  { name: "AES-GCM", length: 256 },
-  false,
-  ["encrypt"],
-);
+const deriveKey = (salt) =>
+  crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS },
+    base,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+
+// Readers keep the derived key for 30 days, tied to the salt. Reusing the
+// previous salt while the password is unchanged keeps them unlocked across
+// releases; a new password (the old file no longer decrypts) gets a new salt,
+// which asks everyone again. The IV is fresh on every build, so no IV is ever
+// reused under one key.
+let salt = null;
+if (existsSync(out)) {
+  try {
+    const prev = JSON.parse(readFileSync(out, "utf8"));
+    const prevSalt = Buffer.from(prev.salt, "base64");
+    if (prev.iterations === ITERATIONS) {
+      const prevKey = await deriveKey(prevSalt);
+      await crypto.subtle.decrypt({ name: "AES-GCM", iv: Buffer.from(prev.iv, "base64") }, prevKey, Buffer.from(prev.ciphertext, "base64"));
+      salt = new Uint8Array(prevSalt);
+    }
+  } catch {
+    // Another password or an unreadable file: start a new salt.
+  }
+}
+console.log(salt ? "transcript: same password, keeping the salt so readers stay unlocked" : "transcript: new salt");
+salt ??= crypto.getRandomValues(new Uint8Array(16));
+const iv = crypto.getRandomValues(new Uint8Array(12));
+const key = await deriveKey(salt);
 const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain));
 const b64 = (bytes) => Buffer.from(bytes).toString("base64");
 writeFileSync(
