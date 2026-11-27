@@ -152,7 +152,10 @@ function setupReader(segments: ReaderSegment[]) {
 
   const label = () => {
     const s = reader.state;
-    play.textContent = s === "playing" ? "Pause" : s === "paused" ? "Resume" : "Read aloud";
+    const word = s === "playing" ? "Pause" : s === "paused" ? "Resume" : "Read aloud";
+    play.dataset.state = s;
+    play.setAttribute("aria-label", word);
+    play.title = word;
     play.setAttribute("aria-pressed", String(s === "playing"));
     stop.disabled = s === "idle";
     const c = reader.current;

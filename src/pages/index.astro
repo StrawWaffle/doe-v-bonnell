@@ -74,11 +74,11 @@ const citations = extractCitations(review);
 
       <div id="reader-tools" class="tools" hidden>
         <div id="speech" class="speech" role="group" aria-label="Read aloud" hidden>
-          <button type="button" id="sp-play" aria-pressed="false">Read aloud</button>
-          <button type="button" id="sp-stop" disabled>Stop</button>
-          <button type="button" id="sp-prev" aria-label="Previous turn">Previous</button>
-          <button type="button" id="sp-next" aria-label="Next turn">Next</button>
-          <label class="rate">Speed
+          <button type="button" id="sp-play" class="icon" aria-pressed="false" aria-label="Read aloud" title="Read aloud" data-state="idle"><svg class="i i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><svg class="i i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16"/></svg></button>
+          <button type="button" id="sp-stop" class="icon" disabled aria-label="Stop reading" title="Stop"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+          <button type="button" id="sp-prev" class="icon" aria-label="Previous turn" title="Previous turn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/></svg></button>
+          <button type="button" id="sp-next" class="icon" aria-label="Next turn" title="Next turn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></svg></button>
+          <label class="rate" title="Reading speed"><span class="sr-only">Speed</span>
             <select id="sp-rate">
               <option value="0.75">0.75×</option>
               <option value="1" selected>1×</option>
@@ -96,7 +96,7 @@ const citations = extractCitations(review);
           <button type="button" data-layout="chat" aria-pressed="false" title="Plaintiff's side left, defense right">By party</button>
         </div>
         <details class="options">
-          <summary>Reading options</summary>
+          <summary class="icon" aria-label="Reading options" title="Reading options"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></summary>
           <form id="options">
             <fieldset>
               <legend>Layout</legend>
@@ -127,7 +127,7 @@ const citations = extractCitations(review);
             </fieldset>
           </form>
         </details>
-        <button type="button" id="lock-again" class="plain">Lock</button>
+        <button type="button" id="lock-again" class="plain icon" aria-label="Lock" title="Lock: forget the password on this device"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
       </div>
 
       <article id="reader-app" data-base={base} hidden>

@@ -224,6 +224,13 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
 }
 .speech { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .speech button { font-size: 15px; }
+/* Toolbar buttons as icons, so the bar stays on one line. Names are in
+   aria-label and title. */
+.tools .icon { display: inline-grid; place-items: center; min-width: 36px; min-height: 34px; padding: 4px 8px; }
+.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#sp-play .i-play { fill: currentColor; }
+#sp-play .i-pause, #sp-play[data-state="playing"] .i-play { display: none; }
+#sp-play[data-state="playing"] .i-pause { display: block; }
 .speech .rate { display: inline-flex; align-items: center; gap: 4px; }
 .speech select {
   font: inherit;
@@ -629,3 +636,10 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
 .site-mark { font-style: normal; font-weight: 400; color: var(--dim); font-size: 0.7em; vertical-align: 0.45em; margin-left: 0.15em; }
 .zone-label.site { font-style: italic; }
 
+
+/* Phone: tighter switch and gaps, so the tools take two rows rather than three. */
+@media (max-width: 640px) {
+  .tools { gap: 6px 8px; }
+  .layout-switch button { padding: 4px 7px; font-size: 14px; }
+  .tools .icon { min-width: 34px; padding: 4px 6px; }
+}
