@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+
+# The transcript's plaintext must never be in the repo or the site. Only
+# public/transcript.enc.json (ciphertext) is committed. These catch any
+# stray parsed copy or source text.
+src/data/*.txt
+*.txt
+transcript.json
+*.plain.json
+.transcript-cache/

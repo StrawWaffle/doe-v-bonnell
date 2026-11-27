@@ -1,0 +1,72 @@
+---
+import "../styles/site.css";
+
+interface Props {
+  title: string;
+  description: string;
+  current: "transcript" | "review";
+}
+
+const { title, description, current } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const docket = "https://www.courtlistener.com/docket/69650487/doe-v-bonnell/";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <script is:inline>
+      try {
+        const t = localStorage.getItem("doe-v-bonnell:theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <header class="site">
+      <a class="name" href={base}>Doe v. Bonnell</a>
+      <nav>
+        <a href={base} aria-current={current === "transcript" ? "page" : undefined}>October 2 hearing transcript</a>
+        <a href={`${base}hashing-review/`} aria-current={current === "review" ? "page" : undefined}>Hashing review</a>
+      </nav>
+      <button type="button" id="theme" class="plain">Theme</button>
+    </header>
+
+    <slot />
+
+    <footer class="site">
+      <p>
+        Doe v. Bonnell, No. 1:25-cv-20757 (S.D. Fla.). Sources: the public{" "}
+        <a href={docket}>docket on CourtListener</a>, and for the October 2,
+        2026 hearing the court reporter's transcript. The filed transcript is
+        ECF 313, restricted until February 17, 2027. Nothing here is legal advice.
+      </p>
+    </footer>
+
+    <script>
+      const KEY = "doe-v-bonnell:theme";
+      const button = document.getElementById("theme")!;
+      const root = document.documentElement;
+      const label = () => {
+        const t = root.dataset.theme;
+        button.textContent = t === "dark" ? "Theme: dark" : t === "light" ? "Theme: light" : "Theme: system";
+      };
+      label();
+      button.addEventListener("click", () => {
+        const next = root.dataset.theme === undefined ? "dark" : root.dataset.theme === "dark" ? "light" : undefined;
+        if (next) root.dataset.theme = next;
+        else delete root.dataset.theme;
+        try {
+          if (next) localStorage.setItem(KEY, next);
+          else localStorage.removeItem(KEY);
+        } catch {}
+        label();
+      });
+    </script>
+  </body>
+</html>

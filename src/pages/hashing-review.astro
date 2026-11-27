@@ -1,0 +1,48 @@
+---
+import Base from "../layouts/Base.astro";
+import { Content, getHeadings } from "../data/hashing-review.md";
+
+// The review's own "Contents" list stays in the text; this is the side
+// table of contents built from its headings.
+const headings = getHeadings().filter((h) => h.depth >= 2 && h.depth <= 3 && h.slug !== "contents");
+const toc: { slug: string; text: string; children: { slug: string; text: string }[] }[] = [];
+for (const h of headings) {
+  if (h.depth === 2 || toc.length === 0) toc.push({ slug: h.slug, text: h.text, children: [] });
+  else toc[toc.length - 1]!.children.push({ slug: h.slug, text: h.text });
+}
+---
+
+<Base
+  title="Doe v. Bonnell: hashing review"
+  description="A review of Jesús Peña's hashing and chain-of-custody opinions in Doe v. Bonnell."
+  current="review"
+>
+  <div class="layout">
+    <nav class="toc" aria-label="Contents">
+      <details open>
+        <summary>Contents</summary>
+        <ol>
+          {
+            toc.map((s) => (
+              <li>
+                <a href={`#${s.slug}`}>{s.text}</a>
+                {s.children.length > 0 && (
+                  <ol>
+                    {s.children.map((c) => (
+                      <li>
+                        <a href={`#${c.slug}`}>{c.text}</a>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </li>
+            ))
+          }
+        </ol>
+      </details>
+    </nav>
+    <main class="reading prose">
+      <Content />
+    </main>
+  </div>
+</Base>

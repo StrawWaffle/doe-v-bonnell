@@ -1,0 +1,88 @@
+# Doe v. Bonnell
+
+Writeups about Doe v. Bonnell, No. 1:25-cv-20757 (S.D. Fla.). Astro +
+TypeScript, built for GitHub Pages at https://strawwaffle.dev/doe-v-bonnell/.
+
+- `/`: a reader for the court reporter's transcript of the October 2, 2026
+  hearing (pages 1–101; the filed copy, ECF 313, is restricted until
+  February 17, 2027), behind a password.
+- `/hashing-review/`: the review of Jesús Peña's hashing opinions. Its
+  "Tr. page:line" citations link to the reader at its absolute address (so
+  the rentry copy works too); on this site they become same-origin links to
+  the line or range anchors
+  (`#p34l18`, `#p58l21-p59l8`), and each has its own id (`#tr-58-21`) that
+  the reader's footnotes link back to.
+
+## The transcript stays encrypted
+
+The transcript's text is never in the repo or the built site. At build
+time `scripts/build-transcript.mjs` reads it from outside the repo, withholds
+the spans in `scripts/redactions.json` (names and initials of protected
+people and non-parties, and the reporter's email, given by position, never
+by text), parses it with
+`src/lib/transcript.ts` and encrypts the result: AES-256-GCM with a key from
+PBKDF2-SHA256 (600,000 iterations, random salt). Only the ciphertext,
+`public/transcript.enc.json`, is committed. The page asks for the password
+and decrypts in the browser. The derived key is remembered in localStorage
+for 30 days, tied to the ciphertext's salt (a new ciphertext asks again);
+"Lock" forgets it.
+
+```sh
+npm install
+TRANSCRIPT_PASSWORD=... npm run build   # regenerates public/transcript.enc.json, then builds
+npm run build                           # no password: keeps the committed ciphertext as it is
+node scripts/build-transcript.mjs --check   # parse only and print counts
+```
+
+The source defaults to the Workshop copy
+(`../../../Workshop/cases/doe-v-bonnell/2026-10-02-hearing-transcript.txt`,
+one line per transcript line as `page:line text`);
+set `TRANSCRIPT_SOURCE` to use another file. Without a password and without a
+ciphertext file the page says the transcript isn't available. CI has neither
+the source nor the password and publishes the committed ciphertext.
+
+`npm run sync` copies the hashing review from the Workshop to
+`src/data/hashing-review.md`. The review is public already.
+
+## Layout
+
+- `src/lib/transcript.ts`: the parser. Pages and lines, then segments (one
+  speaker's turn: the Court, an attorney, the witness, Q. and A. with the
+  examining attorney and witness tracked from the headings and BY lines),
+  front matter (pp. 1–3) and sections. It fails the build if a page or line
+  is missing.
+- `src/lib/outline.ts`: what the parser can't work out by itself: the table
+  of contents, the front-matter pages and the certificate.
+- `src/scripts/reader.ts`: `Reader` (ordered segments, current position,
+  next/prev, highlight, play/pause/stop) and the `Voice` interface, with
+  `WebSpeechVoice` on the browser's speech synthesis: a voice per speaker
+  where the browser has several (`makeVoiceMap`, pitch as a fallback), turns
+  read one at a time and long ones split into sentences (Chrome stops long
+  utterances). The controls hide where there is no speech synthesis.
+- `src/scripts/options.ts`: reading options (layout chat/script/compact,
+  colours, badges, text size, line numbers, announcing speakers, speed),
+  kept in localStorage.
+- `src/lib/citations.ts`, `src/lib/cite-ids.mjs`: footnote data built from
+  the review at build time (its own sentences, so it ships in the clear), and
+  the ids both pages share. `node scripts/check-citations.mjs` prints it.
+- `src/scripts/footnotes.ts`: the footnote popover (hover, focus, tap, Esc).
+- `src/scripts/unlock.ts`, `render.ts`, `transcript-page.ts`: decrypt,
+  render, wire up the page.
+
+## Speaker colours
+
+Colour marks the role, and never alone: every turn also has the name, badge
+initials, and a badge shape and edge for the side (plaintiff's side round
+with a solid edge, on the left in chat; defense square with a double edge, on
+the right; the Court eight-sided with a rule on top, in the middle; court
+staff dashed). Plaintiff's counsel orange, defense counsel blue, the witness
+on the stand teal (the two witnesses never overlap), the Court neutral grey.
+
+Checked with the dataviz skill's `validate_palette.js --pairs all` on the
+three hues, which pass every check in both themes (light, on `#faf8f4`:
+`#e0621f,#2f84e6,#00a383`, worst CVD ΔE 12.5, worst normal-vision ΔE 19.7,
+all ≥ 3:1; dark, on `#171513`: `#e76624,#338ced,#00a888`, worst CVD ΔE 12.8,
+normal-vision 19.4). The Court's grey (`#5f5953` / `#c4bcb1`) is deliberately
+neutral, so it fails only the chroma floor (and the dark band); against the
+hues it clears the CVD and normal-vision checks. Badge text is AA on every
+fill: dark ink `#161412`, white on the light-theme Court grey.

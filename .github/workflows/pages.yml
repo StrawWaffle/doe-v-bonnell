@@ -1,0 +1,47 @@
+# Builds the Astro site and publishes it to GitHub Pages, where it is served at
+# https://strawwaffle.dev/doe-v-bonnell/.
+#
+# CI has neither the transcript source nor the password, so it publishes the
+# committed ciphertext (public/transcript.enc.json) as it is. Regenerate that
+# locally with TRANSCRIPT_PASSWORD set (see README).
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # 24 runs the TypeScript parser in scripts/build-transcript.mjs directly.
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

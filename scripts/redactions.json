@@ -1,0 +1,27 @@
+{
+  "note": "Spans the site withholds from the transcript (src: the court reporter's transcript, Workshop copy). start/end are character offsets into the line text after the 'page:line ' prefix; lineLength guards against the source changing under us. Never put the withheld text itself in this file. 'label' is what the reader shows in place of the span: the same label for the same person throughout, so the context stays readable without the name.",
+  "spans": [
+    {"ref": "2:4", "start": 23, "end": 55, "lineLength": 55, "reason": "court reporter's email address", "label": "email withheld"},
+    {"ref": "8:14", "start": 48, "end": 55, "lineLength": 56, "reason": "name of a non-party, blanked in the streamed copy; not named in the public filings", "label": "Non-party 1"},
+    {"ref": "8:16", "start": 41, "end": 48, "lineLength": 56, "reason": "name of a non-party, blanked in the streamed copy; not named in the public filings", "label": "Non-party 1"},
+    {"ref": "9:24", "start": 0, "end": 7, "lineLength": 60, "reason": "name of a non-party, blanked in the streamed copy; not named in the public filings", "label": "Non-party 1"},
+    {"ref": "14:9", "start": 8, "end": 12, "lineLength": 50, "reason": "first name of a non-party known in the filings only by a screen name", "label": "Non-party 2"},
+    {"ref": "22:24", "start": 54, "end": 60, "lineLength": 60, "reason": "legal name of a non-party declarant, blanked in the streamed copy", "label": "Declarant"},
+    {"ref": "22:25", "start": 0, "end": 6, "lineLength": 27, "reason": "legal name of a non-party declarant, blanked in the streamed copy", "label": "Declarant"},
+    {"ref": "23:11", "start": 23, "end": 29, "lineLength": 59, "reason": "legal name of a non-party declarant, blanked in the streamed copy", "label": "Declarant"},
+    {"ref": "24:2", "start": 48, "end": 52, "lineLength": 59, "reason": "initials of Witness A (pseudonymous)", "label": "Witness A"},
+    {"ref": "24:3", "start": 3, "end": 7, "lineLength": 8, "reason": "initials of Witness A (pseudonymous)", "label": "Witness A"},
+    {"ref": "25:5", "start": 20, "end": 24, "lineLength": 25, "reason": "initials of Witness B (pseudonymous)", "label": "Witness B"},
+    {"ref": "26:24", "start": 26, "end": 33, "lineLength": 34, "reason": "name of a non-party, blanked in the streamed copy; not named in the public filings", "label": "Non-party 1"},
+    {"ref": "28:2", "start": 40, "end": 47, "lineLength": 48, "reason": "name of a non-party, blanked in the streamed copy; not named in the public filings", "label": "Non-party 1"},
+    {"ref": "28:5", "start": 20, "end": 27, "lineLength": 56, "reason": "name of a non-party, blanked in the streamed copy; not named in the public filings", "label": "Non-party 1"},
+    {"ref": "52:14", "start": 0, "end": 13, "lineLength": 14, "reason": "legal name of a non-party declarant, blanked in the streamed copy", "label": "Declarant"},
+    {"ref": "52:19", "start": 4, "end": 8, "lineLength": 15, "reason": "initials of Witness A (pseudonymous)", "label": "Witness A"},
+    {"ref": "52:24", "start": 0, "end": 4, "lineLength": 14, "reason": "initials of Witness B (pseudonymous)", "label": "Witness B"},
+    {"ref": "56:24", "start": 11, "end": 24, "lineLength": 47, "reason": "legal name of a non-party declarant, blanked in the streamed copy", "label": "Declarant"},
+    {"ref": "73:15", "start": 48, "end": 54, "lineLength": 57, "reason": "legal name of a non-party declarant, blanked in the streamed copy", "label": "Declarant"},
+    {"ref": "73:19", "start": 4, "end": 10, "lineLength": 60, "reason": "legal name of a non-party declarant, blanked in the streamed copy", "label": "Declarant"},
+    {"ref": "90:24", "start": 47, "end": 60, "lineLength": 60, "reason": "legal name of a non-party declarant, blanked in the streamed copy", "label": "Declarant"},
+    {"ref": "101:15", "start": 79, "end": 111, "lineLength": 111, "reason": "court reporter's email address", "label": "email withheld"}
+  ]
+}

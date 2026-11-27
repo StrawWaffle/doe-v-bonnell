@@ -1,0 +1,126 @@
+---
+import Base from "../layouts/Base.astro";
+import review from "../data/hashing-review.md?raw";
+import { extractCitations } from "../lib/citations";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+// Footnotes for the reader: the review's own sentences, so they can ship in the clear.
+const citations = extractCitations(review);
+---
+
+<Base
+  title="Doe v. Bonnell: October 2 hearing"
+  description="Reader for the court reporter's transcript of the October 2, 2026 evidentiary hearing in Doe v. Bonnell."
+  current="transcript"
+>
+  <div class="layout">
+    <nav id="toc" class="toc" aria-label="Contents" hidden>
+      <details open>
+        <summary>Contents</summary>
+        <div id="toc-list"></div>
+      </details>
+    </nav>
+
+    <main class="reading wide">
+      <h1>October 2, 2026 evidentiary hearing</h1>
+      <p class="lede">
+        Hearing on the plaintiff's motion for spoliation sanctions before Judge
+        Jacqueline Becerra. Steven Bonnell and the plaintiff's forensic expert,
+        Jesús Peña, testified, followed by argument. See also the{" "}
+        <a href={`${base}hashing-review/`}>review of Peña's hashing opinions</a>, which cites this transcript
+        throughout.
+      </p>
+
+      <section class="caveat" aria-label="About this text">
+        <p>
+          This is the court reporter's transcript of the hearing (Mary Ann
+          Casale, Official Court Reporter), pages 1 to 101; the word index that
+          follows is left out. The version filed with the court is{" "}
+          <a href="https://www.courtlistener.com/docket/69650487/doe-v-bonnell/">ECF 313</a>, restricted until February 17, 2027, and the parties
+          can still ask for redactions, so the filed text may differ.
+        </p>
+        <ul>
+          <li>Page and line numbers are the court reporter's, so citations read "Tr. page:line".</li>
+          <li>This site withholds the names and initials of protected people and non-parties, and the reporter's email address; those show as a label such as <span class="withheld">Witness A</span> or <span class="withheld">Non-party 1</span>. The same label means the same person throughout, so you can follow who is being talked about.</li>
+          <li>
+            The plaintiff's side is on the left with round badges, the defense on the right with square ones, and the
+            Court in the middle with an eight-sided badge. Lines marked <span class="fn sample">R</span> are cited in the
+            hashing review.
+          </li>
+        </ul>
+      </section>
+
+      <section id="lock" class="lock">
+        <p id="pending-link" hidden></p>
+        <form id="unlock-form" hidden>
+          <label for="password">Password</label>
+          <div class="row">
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+            <button type="submit">Open</button>
+          </div>
+          <label class="check"><input id="remember" type="checkbox" checked /> Keep it open on this device for 30 days</label>
+          <p id="unlock-status" role="status"></p>
+        </form>
+        <noscript><p>The transcript needs JavaScript to open.</p></noscript>
+      </section>
+
+      <section id="unavailable" class="lock" hidden>
+        <p>The transcript isn't available in this copy of the site.</p>
+      </section>
+
+      <div id="reader-tools" class="tools" hidden>
+        <div id="speech" class="speech" role="group" aria-label="Read aloud" hidden>
+          <button type="button" id="sp-play" aria-pressed="false">Read aloud</button>
+          <button type="button" id="sp-stop" disabled>Stop</button>
+          <button type="button" id="sp-prev" aria-label="Previous turn">Previous</button>
+          <button type="button" id="sp-next" aria-label="Next turn">Next</button>
+          <label class="rate">Speed
+            <select id="sp-rate">
+              <option value="0.75">0.75×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+          <span id="sp-now" class="now" role="status" aria-live="polite"></span>
+        </div>
+
+        <details class="options">
+          <summary>Reading options</summary>
+          <form id="options">
+            <fieldset>
+              <legend>Layout</legend>
+              <label><input type="radio" name="layout" value="chat" /> Chat</label>
+              <label><input type="radio" name="layout" value="script" /> Script</label>
+              <label><input type="radio" name="layout" value="compact" /> Compact</label>
+            </fieldset>
+            <fieldset>
+              <legend>Text size</legend>
+              <label><input type="radio" name="size" value="s" /> Small</label>
+              <label><input type="radio" name="size" value="m" /> Medium</label>
+              <label><input type="radio" name="size" value="l" /> Large</label>
+            </fieldset>
+            <fieldset>
+              <legend>Show</legend>
+              <label><input type="checkbox" name="colours" /> Speaker colours</label>
+              <label><input type="checkbox" name="badges" /> Badges</label>
+              <label><input type="checkbox" name="lines" /> Transcript line numbers</label>
+              <label class="needs-speech"><input type="checkbox" name="announce" /> Say who is speaking when reading aloud</label>
+            </fieldset>
+          </form>
+        </details>
+        <button type="button" id="lock-again" class="plain">Lock</button>
+      </div>
+
+      <article id="reader-app" data-base={base} hidden>
+        <div id="transcript" class="transcript" data-layout="chat" data-size="m"></div>
+      </article>
+    </main>
+  </div>
+
+  <script type="application/json" id="citations" set:html={JSON.stringify(citations).replace(/</g, "\\u003c")} />
+  <script>
+    import "../scripts/transcript-page";
+  </script>
+</Base>

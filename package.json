@@ -1,0 +1,19 @@
+{
+  "name": "doe-v-bonnell",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/build-transcript.mjs && astro check && astro build",
+    "preview": "astro preview",
+    "sync": "node scripts/sync-sources.mjs"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "0.4.10",
+    "astro": "7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "5.9.3"
+  }
+}
