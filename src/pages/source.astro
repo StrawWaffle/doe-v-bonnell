@@ -1,0 +1,61 @@
+---
+import Base from "../layouts/Base.astro";
+import Lock from "../components/Lock.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+
+<Base
+  title="Doe v. Bonnell: the court reporter's PDF"
+  description="The court reporter's PDF of the October 2, 2026 hearing in Doe v. Bonnell, with the same names withheld as in the reader."
+  current="source"
+>
+  <main class="reading wide">
+    <h1>The court reporter's PDF</h1>
+    <p class="lede">
+      The <a href={base}>transcript reader</a> was made from this file: the court reporter's transcript of the
+      October 2, 2026 hearing, all 114 pages, including the word index the reader leaves out. It's here so you can
+      check the reader's text against what it came from.
+    </p>
+
+    <section class="caveat" aria-label="What was changed">
+      <p>The only changes from the reporter's file are these:</p>
+      <ul>
+        <li>
+          The same names, initials and email address the reader withholds are blacked out, each box carrying the
+          reader's label (<span class="withheld">Witness A</span>, <span class="withheld">Non-party 1</span> and so
+          on). The text under a box is removed from the file, not just covered.
+        </li>
+        <li>In the word index, each entry for a withheld word is blacked out whole: the word, its count and where it occurs.</li>
+        <li>The file's metadata (creator and dates) is removed.</li>
+      </ul>
+      <p>
+        Everything else is as delivered, including the text layer, so you can search the PDF and copy text out of it.
+        The heading on the word index pages names a different case; that is in the original, from the reporter's
+        template.
+      </p>
+    </section>
+
+    <Lock what="The PDF" />
+
+    <div id="pdf-tools" class="tools pdf-tools" hidden>
+      <button type="button" id="pdf-prev" class="icon" aria-label="Previous page" title="Previous page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <label class="pdf-at">Page <input id="pdf-page" type="number" min="1" value="1" inputmode="numeric" /> <span id="pdf-count"></span></label>
+      <button type="button" id="pdf-next" class="icon" aria-label="Next page" title="Next page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <span class="pdf-zoom" role="group" aria-label="Zoom">
+        <button type="button" id="pdf-out" class="icon" aria-label="Smaller" title="Smaller"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button type="button" id="pdf-fit" aria-label="Fit to width" title="Fit to width">Fit</button>
+        <button type="button" id="pdf-in" class="icon" aria-label="Larger" title="Larger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+      </span>
+      <a id="pdf-reader" class="pdf-link" href={base}>In the reader</a>
+      <button type="button" id="pdf-download" class="icon" aria-label="Download the redacted PDF" title="Download the redacted PDF"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+    </div>
+
+    <p id="pdf-status" class="pdf-status" role="status"></p>
+    <div id="pdf-pages" class="pdf-pages" data-base={base} hidden></div>
+  </main>
+
+  <script>
+    import "../scripts/source-page";
+  </script>
+</Base>

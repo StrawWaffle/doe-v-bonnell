@@ -4,7 +4,7 @@ import "../styles/site.css";
 interface Props {
   title: string;
   description: string;
-  current: "transcript" | "review";
+  current: "transcript" | "review" | "source";
 }
 
 const { title, description, current } = Astro.props;
@@ -32,6 +32,7 @@ const docket = "https://www.courtlistener.com/docket/69650487/doe-v-bonnell/";
       <a class="name" href={base}>Doe v. Bonnell</a>
       <nav>
         <a href={base} aria-current={current === "transcript" ? "page" : undefined}>October 2 hearing transcript</a>
+        <a href={`${base}source/`} aria-current={current === "source" ? "page" : undefined}>Reporter's PDF</a>
         <a href={`${base}hashing-review/`} aria-current={current === "review" ? "page" : undefined}>Hashing review</a>
       </nav>
       <button type="button" id="theme" class="plain">Theme</button>

@@ -41,6 +41,20 @@ set `TRANSCRIPT_SOURCE` to use another file. Without a password and without a
 ciphertext file the page says the transcript isn't available. CI has neither
 the source nor the password and publishes the committed ciphertext.
 
+## The reporter's PDF
+
+The same build redacts the court reporter's PDF (all 114 pages, word index
+included) with `scripts/redact-source.py` and encrypts it under the same key
+to `public/source.enc.json`; `/source/` shows it with pdf.js, and the reader's
+page marks link to it (`source/#page=37`). The script boxes each span in
+`redactions.json` with its label, boxes the word index's entries for withheld
+words, removes the metadata, then reads the saved file back and fails the
+build if any withheld word is still in its text. The text under a box is
+removed, the rest of the text layer stays. It needs Python with PyMuPDF
+(`pip install pymupdf`); set `PYTHON` if it isn't `py` (Windows) or
+`python3`, and `TRANSCRIPT_PDF` to use another PDF than the Workshop copy
+(`2026-10-02-hearing-transcript.pdf` next to the text).
+
 `npm run sync` copies the hashing review from the Workshop to
 `src/data/hashing-review.md`. The review is public already.
 

@@ -643,3 +643,32 @@ h3 { font-size: 20px; margin: 28px 0 8px; }
   .layout-switch button { padding: 4px 7px; font-size: 14px; }
   .tools .icon { min-width: 34px; padding: 4px 6px; }
 }
+
+/* Page marks link to the same page of the court reporter's PDF. */
+a.pb { text-decoration: none; }
+a.pb:hover { color: var(--link); border-color: currentColor; }
+
+/* The court reporter's PDF (source page). */
+.pdf-tools .pdf-at { display: inline-flex; align-items: center; gap: 6px; }
+.pdf-tools input[type="number"] {
+  width: 4.2em;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 4px;
+}
+.pdf-tools .pdf-zoom { display: inline-flex; gap: 4px; }
+.pdf-tools .pdf-link { margin-left: auto; }
+.pdf-status { color: var(--dim); }
+.pdf-pages { display: grid; justify-items: center; gap: 16px; padding: 8px 0 32px; overflow-x: auto; }
+.pdf-page {
+  position: relative;
+  background: #fff;
+  border: 1px solid var(--line);
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  scroll-margin-top: calc(var(--tools-h, 0px) + 12px);
+}
+.pdf-page canvas { display: block; width: 100%; height: 100%; }

@@ -1,5 +1,6 @@
-import { fetchEnvelope, forget, unlockFromSaved, unlockWithPassword, type Envelope } from "./unlock";
-import { applyPositions, renderToc, renderTranscript, sectionSpeakers } from "./render";
+import { forget } from "./unlock";
+import { openLocked } from "./lock";
+import { applyPositions, renderToc, renderTranscript, sectionSpeakers, setSourceBase } from "./render";
 import { Reader, WebSpeechVoice, speechSupported, type ReaderSegment, type Voice } from "./reader";
 import { apply, bind, chooseLayout, load, save, type Layout } from "./options";
 import { setupFootnotes } from "./footnotes";
@@ -9,13 +10,6 @@ import type { Citation } from "../lib/citations";
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
 const app = $<HTMLElement>("#reader-app");
-const lockBox = $<HTMLElement>("#lock");
-const unavailable = $<HTMLElement>("#unavailable");
-const form = $<HTMLFormElement>("#unlock-form");
-const input = $<HTMLInputElement>("#password");
-const remember = $<HTMLInputElement>("#remember");
-const status = $<HTMLElement>("#unlock-status");
-const pending = $<HTMLElement>("#pending-link");
 const article = $<HTMLElement>("#transcript");
 const toc = $<HTMLElement>("#toc-list");
 const tocWrap = $<HTMLElement>("#toc");
@@ -107,10 +101,10 @@ function jumpToHash(scroll = true) {
 // ---------------------------------------------------------------- reading
 
 function show(payload: Payload) {
+  setSourceBase(`${base}source/`);
   const segments = renderTranscript(payload, article, citations);
   applyPositions(article, options.layout);
   toc.replaceChildren(renderToc(payload.sections, sectionSpeakers(payload)));
-  lockBox.hidden = true;
   app.hidden = false;
   tocWrap.hidden = false;
   tools.hidden = false;
@@ -187,39 +181,11 @@ function setupReader(segments: ReaderSegment[]) {
 
 // ----------------------------------------------------------------- unlock
 
-async function main() {
-  const env: Envelope | undefined = await fetchEnvelope(`${base}transcript.enc.json`);
-  if (!env) {
-    lockBox.hidden = true;
-    unavailable.hidden = false;
-    return;
-  }
-  const ref = describeHash(location.hash);
-  if (ref) {
-    pending.textContent = `After unlocking, the page goes to ${ref}.`;
-    pending.hidden = false;
-  }
-  const saved = await unlockFromSaved(env);
-  if (saved) return show(saved);
+const toPayload = (plain: ArrayBuffer) => JSON.parse(new TextDecoder().decode(plain)) as Payload;
 
-  form.hidden = false;
-  input.focus();
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const button = form.querySelector("button")!;
-    button.disabled = true;
-    status.textContent = "Opening…";
-    try {
-      show(await unlockWithPassword(input.value, env, remember.checked));
-      input.value = "";
-      status.textContent = "";
-    } catch {
-      status.textContent = "That password doesn't open it.";
-      input.select();
-    } finally {
-      button.disabled = false;
-    }
-  });
+function main() {
+  const ref = describeHash(location.hash);
+  void openLocked(`${base}transcript.enc.json`, (plain) => show(toPayload(plain)), ref && `After unlocking, the page goes to ${ref}.`);
 }
 
 $<HTMLButtonElement>("#lock-again").addEventListener("click", () => {
@@ -229,4 +195,4 @@ $<HTMLButtonElement>("#lock-again").addEventListener("click", () => {
 });
 
 window.addEventListener("hashchange", () => jumpToHash());
-void main();
+main();

@@ -1,7 +1,6 @@
-// Decrypts public/transcript.enc.json in the browser (see
-// scripts/build-transcript.mjs for how it is made).
-
-import type { Payload } from "../lib/transcript";
+// Decrypts public/transcript.enc.json and public/source.enc.json in the
+// browser (see scripts/build-transcript.mjs for how they are made). Both are
+// encrypted under one key, so unlocking either remembers it for both.
 
 export interface Envelope {
   v: 1;
@@ -52,18 +51,18 @@ async function deriveKey(password: string, env: Envelope): Promise<CryptoKey> {
   );
 }
 
-async function decrypt(key: CryptoKey, env: Envelope): Promise<Payload> {
+async function decrypt(key: CryptoKey, env: Envelope): Promise<ArrayBuffer> {
   let plain: ArrayBuffer = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(env.iv) }, key, fromB64(env.ciphertext));
   if (env.compression === "gzip") {
     plain = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   }
-  return JSON.parse(new TextDecoder().decode(plain)) as Payload;
+  return plain;
 }
 
 /** Throws if the password is wrong (AES-GCM authentication fails). */
-export async function unlockWithPassword(password: string, env: Envelope, remember: boolean): Promise<Payload> {
+export async function unlockWithPassword(password: string, env: Envelope, remember: boolean): Promise<ArrayBuffer> {
   const key = await deriveKey(password, env);
-  const payload = await decrypt(key, env);
+  const plain = await decrypt(key, env);
   if (remember) {
     try {
       const raw = await crypto.subtle.exportKey("raw", key);
@@ -73,7 +72,7 @@ export async function unlockWithPassword(password: string, env: Envelope, rememb
       // Storage blocked: the reader still works, it just asks again next time.
     }
   }
-  return payload;
+  return plain;
 }
 
 function readSaved(): Saved | undefined {
@@ -87,7 +86,7 @@ function readSaved(): Saved | undefined {
 }
 
 /** Uses a key remembered earlier, if it hasn't expired and still fits this ciphertext. */
-export async function unlockFromSaved(env: Envelope): Promise<Payload | undefined> {
+export async function unlockFromSaved(env: Envelope): Promise<ArrayBuffer | undefined> {
   const saved = readSaved();
   if (!saved) return undefined;
   if (saved.expires < Date.now() || saved.salt !== env.salt) {

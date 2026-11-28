@@ -31,10 +31,19 @@ function refLink(line: PayloadLine) {
   return a;
 }
 
+/** The page's start, linking to the same page of the redacted PDF. */
 function pageMark(page: number) {
-  const m = el("span", "pb", `p. ${page}`);
+  const m = el("a", "pb", `p. ${page}`);
   m.id = `p${page}`;
+  m.href = `${sourceBase}#page=${page}`;
+  m.title = `Page ${page} in the court reporter's PDF`;
   return m;
+}
+
+/** Where the source PDF page lives; set by the page before rendering. */
+let sourceBase = "source/";
+export function setSourceBase(url: string) {
+  sourceBase = url;
 }
 
 function parts(target: HTMLElement, list: Part[] = []) {

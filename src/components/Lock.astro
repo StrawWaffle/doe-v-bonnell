@@ -1,0 +1,27 @@
+---
+// The password form, shared by the transcript and the source PDF; both are
+// encrypted under one key (see src/scripts/lock.ts).
+interface Props {
+  /** What opens: "The transcript", "The PDF". */
+  what: string;
+}
+const { what } = Astro.props;
+---
+
+<section id="lock" class="lock">
+  <p id="pending-link" hidden></p>
+  <form id="unlock-form" hidden>
+    <label for="password">Password</label>
+    <div class="row">
+      <input id="password" name="password" type="password" autocomplete="current-password" required />
+      <button type="submit">Open</button>
+    </div>
+    <label class="check"><input id="remember" type="checkbox" checked /> Keep it open on this device for 30 days</label>
+    <p id="unlock-status" role="status"></p>
+  </form>
+  <noscript><p>{what} needs JavaScript to open.</p></noscript>
+</section>
+
+<section id="unavailable" class="lock" hidden>
+  <p>{what} isn't available in this copy of the site.</p>
+</section>
