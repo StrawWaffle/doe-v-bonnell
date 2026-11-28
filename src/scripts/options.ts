@@ -36,7 +36,7 @@ export const DEFAULTS: Options = {
   size: "m",
   band: "stripes",
   lines: false,
-  announce: true,
+  announce: false,
   rate: 1,
 };
 
@@ -45,7 +45,7 @@ const OLD_LINES_KEY = "doe-v-bonnell:lines";
 
 const LAYOUTS: Layout[] = ["exchange", "examiner", "chat", "script", "compact"];
 /** Version of the saved format; older saves are read as described in load(). */
-const VERSION = 3;
+const VERSION = 4;
 const SIZES: Size[] = ["s", "m", "l"];
 const BANDS: Band[] = ["tint", "stripes", "none"];
 
@@ -60,10 +60,12 @@ export function load(): Options {
       //   the default, script or compact a pick;
       // - before version 3, "exchange" meant today's "examiner" variant, so a
       //   pick of it stays that variant;
-      // - before bandChosen, "tint" was the default, stripes or none a pick.
+      // - before bandChosen, "tint" was the default, stripes or none a pick;
+      // - before version 4, announcing speakers was on by default and every
+      //   save stored it, so only a later save's choice counts.
       let layout = saved.layout as Layout | undefined;
       const layoutChosen = saved.layoutChosen === true || (saved.layoutChosen === undefined && (layout === "script" || layout === "compact"));
-      if ((saved.v ?? 0) < VERSION && layout === "exchange" && layoutChosen) layout = "examiner";
+      if ((saved.v ?? 0) < 3 && layout === "exchange" && layoutChosen) layout = "examiner";
       if (layoutChosen && layout && LAYOUTS.includes(layout)) {
         o.layout = layout;
         o.layoutChosen = true;
@@ -74,7 +76,8 @@ export function load(): Options {
         o.bandChosen = true;
       }
       if (SIZES.includes(saved.size as Size)) o.size = saved.size!;
-      for (const k of ["colours", "badges", "lines", "announce"] as const) if (typeof saved[k] === "boolean") o[k] = saved[k];
+      for (const k of ["colours", "badges", "lines"] as const) if (typeof saved[k] === "boolean") o[k] = saved[k];
+      if ((saved.v ?? 0) >= 4 && typeof saved.announce === "boolean") o.announce = saved.announce;
       if (typeof saved.rate === "number" && saved.rate >= 0.5 && saved.rate <= 2) o.rate = saved.rate;
     } else if (localStorage.getItem(OLD_LINES_KEY) === "1") {
       o.lines = true;
