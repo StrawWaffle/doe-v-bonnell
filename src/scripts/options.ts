@@ -14,10 +14,6 @@ export type Band = "tint" | "stripes" | "none";
 
 export interface Options {
   layout: Layout;
-  /** Set once the reader has picked a layout themselves. */
-  layoutChosen: boolean;
-  /** Set once the reader has picked a section background themselves. */
-  bandChosen: boolean;
   colours: boolean;
   badges: boolean;
   size: Size;
@@ -29,8 +25,6 @@ export interface Options {
 
 export const DEFAULTS: Options = {
   layout: "exchange",
-  layoutChosen: false,
-  bandChosen: false,
   colours: true,
   badges: true,
   size: "m",
@@ -40,57 +34,50 @@ export const DEFAULTS: Options = {
   rate: 1,
 };
 
-const KEY = "doe-v-bonnell:options";
-const OLD_LINES_KEY = "doe-v-bonnell:lines";
+/**
+ * Only what the reader has changed is stored; everything else follows
+ * DEFAULTS, so a default can change later and reach everyone who never
+ * touched that option.
+ */
+const KEY = "doe-v-bonnell:choices";
+/** Earlier formats, which stored every option; cleared on load. */
+const OLD_KEYS = ["doe-v-bonnell:options", "doe-v-bonnell:lines"];
 
-const LAYOUTS: Layout[] = ["exchange", "examiner", "chat", "script", "compact"];
-/** Version of the saved format; older saves are read as described in load(). */
-const VERSION = 4;
-const SIZES: Size[] = ["s", "m", "l"];
-const BANDS: Band[] = ["tint", "stripes", "none"];
+const VALID: { [K in keyof Options]: (v: unknown) => boolean } = {
+  layout: (v) => ["exchange", "examiner", "chat", "script", "compact"].includes(v as string),
+  size: (v) => ["s", "m", "l"].includes(v as string),
+  band: (v) => ["tint", "stripes", "none"].includes(v as string),
+  colours: (v) => typeof v === "boolean",
+  badges: (v) => typeof v === "boolean",
+  lines: (v) => typeof v === "boolean",
+  announce: (v) => typeof v === "boolean",
+  rate: (v) => typeof v === "number" && v >= 0.5 && v <= 2,
+};
+
+let chosen: Partial<Options> = {};
 
 export function load(): Options {
-  const o = { ...DEFAULTS };
+  chosen = {};
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as (Partial<Options> & { v?: number }) | null;
-    if (saved) {
-      // Only the reader's own picks are kept; everything else follows the
-      // current defaults. Older saves:
-      // - before layoutChosen, every save stored a layout: "chat" there was
-      //   the default, script or compact a pick;
-      // - before version 3, "exchange" meant today's "examiner" variant, so a
-      //   pick of it stays that variant;
-      // - before bandChosen, "tint" was the default, stripes or none a pick;
-      // - before version 4, announcing speakers was on by default and every
-      //   save stored it, so only a later save's choice counts.
-      let layout = saved.layout as Layout | undefined;
-      const layoutChosen = saved.layoutChosen === true || (saved.layoutChosen === undefined && (layout === "script" || layout === "compact"));
-      if ((saved.v ?? 0) < 3 && layout === "exchange" && layoutChosen) layout = "examiner";
-      if (layoutChosen && layout && LAYOUTS.includes(layout)) {
-        o.layout = layout;
-        o.layoutChosen = true;
+    for (const k of OLD_KEYS) localStorage.removeItem(k);
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as Record<string, unknown> | null;
+    if (saved && typeof saved === "object") {
+      for (const k of Object.keys(VALID) as (keyof Options)[]) {
+        if (k in saved && VALID[k](saved[k])) (chosen as Record<string, unknown>)[k] = saved[k];
       }
-      const bandChosen = saved.bandChosen === true || (saved.bandChosen === undefined && (saved.band === "stripes" || saved.band === "none"));
-      if (bandChosen && BANDS.includes(saved.band as Band)) {
-        o.band = saved.band!;
-        o.bandChosen = true;
-      }
-      if (SIZES.includes(saved.size as Size)) o.size = saved.size!;
-      for (const k of ["colours", "badges", "lines"] as const) if (typeof saved[k] === "boolean") o[k] = saved[k];
-      if ((saved.v ?? 0) >= 4 && typeof saved.announce === "boolean") o.announce = saved.announce;
-      if (typeof saved.rate === "number" && saved.rate >= 0.5 && saved.rate <= 2) o.rate = saved.rate;
-    } else if (localStorage.getItem(OLD_LINES_KEY) === "1") {
-      o.lines = true;
     }
   } catch {
     // defaults
   }
-  return o;
+  return { ...DEFAULTS, ...chosen };
 }
 
-export function save(o: Options) {
+/** Sets an option as the reader's own choice and stores it. */
+export function choose<K extends keyof Options>(o: Options, key: K, value: Options[K]) {
+  o[key] = value;
+  chosen[key] = value;
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...o, v: VERSION }));
+    localStorage.setItem(KEY, JSON.stringify(chosen));
   } catch {
     // not kept
   }
@@ -104,13 +91,6 @@ export function apply(o: Options, container: HTMLElement) {
   container.classList.toggle("lines", o.lines);
   container.classList.toggle("no-colour", !o.colours);
   container.classList.toggle("no-badges", !o.badges);
-}
-
-/** Sets the layout as the reader's own choice, saves and applies it. */
-export function chooseLayout(o: Options, layout: Layout) {
-  o.layout = layout;
-  o.layoutChosen = true;
-  save(o);
 }
 
 /** Wires the options form: fills it from `o`, saves and applies on change. Returns a refresh function. */
@@ -136,26 +116,23 @@ export function bind(form: HTMLFormElement, o: Options, onChange: (o: Options) =
     const t = e.target as HTMLInputElement;
     switch (t.name) {
       case "layout":
-        o.layout = t.value as Layout;
-        o.layoutChosen = true;
+        choose(o, "layout", t.value as Layout);
         break;
       case "size":
-        o.size = t.value as Size;
+        choose(o, "size", t.value as Size);
         break;
       case "band":
-        o.band = t.value as Band;
-        o.bandChosen = true;
+        choose(o, "band", t.value as Band);
         break;
       case "colours":
       case "badges":
       case "lines":
       case "announce":
-        o[t.name] = t.checked;
+        choose(o, t.name, t.checked);
         break;
       default:
         return;
     }
-    save(o);
     onChange(o);
   });
   form.addEventListener("submit", (e) => e.preventDefault());

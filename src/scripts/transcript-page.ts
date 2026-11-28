@@ -2,7 +2,7 @@ import { forget } from "./unlock";
 import { openLocked } from "./lock";
 import { applyPositions, renderToc, renderTranscript, sectionSpeakers, setSourceBase } from "./render";
 import { Reader, WebSpeechVoice, speechSupported, type ReaderSegment, type Voice } from "./reader";
-import { apply, bind, chooseLayout, load, save, type Layout } from "./options";
+import { apply, bind, choose, load, type Layout } from "./options";
 import { setupFootnotes } from "./footnotes";
 import type { Payload } from "../lib/transcript";
 import type { Citation } from "../lib/citations";
@@ -45,7 +45,7 @@ const refillOptions = bind($<HTMLFormElement>("#options"), options, (o) => {
 });
 for (const b of switchButtons) {
   b.addEventListener("click", () => {
-    chooseLayout(options, b.dataset.layout as Layout);
+    choose(options, "layout", b.dataset.layout as Layout);
     apply(options, article);
     applyPositions(article, options.layout);
     refillOptions();
@@ -168,8 +168,7 @@ function setupReader(segments: ReaderSegment[]) {
   $<HTMLButtonElement>("#sp-prev").addEventListener("click", () => reader.skip(voice, -1));
   $<HTMLButtonElement>("#sp-next").addEventListener("click", () => reader.skip(voice, 1));
   rate.addEventListener("change", () => {
-    options.rate = Number(rate.value);
-    save(options);
+    choose(options, "rate", Number(rate.value));
   });
 
   article.addEventListener("click", (e) => {
