@@ -55,6 +55,29 @@ removed, the rest of the text layer stays. It needs Python with PyMuPDF
 `python3`, and `TRANSCRIPT_PDF` to use another PDF than the Workshop copy
 (`2026-10-02-hearing-transcript.pdf` next to the text).
 
+## The recording
+
+Read aloud plays a recording by default: generated voices, one per speaker,
+rendered locally with a speech server, outside this repo, into the
+git-ignored `tts/full/` (one WAV and its sentence timeline per section).
+`scripts/build-audio.mjs` takes the renders in `tts/full/`, encodes each
+section to AAC (mono, 48 kb/s) and encrypts it under the transcript's key to
+`public/audio/NN.bin` (12-byte IV, then ciphertext). It also lines the
+render's sentence timeline up with the transcript's turns and writes that map,
+encrypted, to `public/audio.enc.json`; it fails if any turn doesn't line up.
+In the page, `src/scripts/recorded.ts` (`RecordedVoice`) fetches and decrypts a
+section's file when it's needed (and the next one ahead of time) and plays turn
+by turn through the same `Reader`. The reading options can switch to the
+browser's voices.
+
+```sh
+TRANSCRIPT_PASSWORD=... npm run audio   # after a rerender, or a new password
+```
+
+The audio stays valid across transcript builds while the password is
+unchanged, since the build keeps the salt. A new password needs `npm run
+audio` again.
+
 `npm run sync` copies the hashing review from the Workshop to
 `src/data/hashing-review.md`. The review is public already.
 
@@ -97,7 +120,7 @@ removed, the rest of the text layer stays. It needs Python with PyMuPDF
   the ids both pages share. `node scripts/check-citations.mjs` prints it.
 - `src/scripts/footnotes.ts`: the footnote popover (hover, focus, tap, Esc).
 - `src/scripts/unlock.ts`, `render.ts`, `transcript-page.ts`: decrypt,
-  render, wire up the page.
+  render, wire up the page. `recorded.ts`: the recorded voice.
 
 ## Speaker colours
 

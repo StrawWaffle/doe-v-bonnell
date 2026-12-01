@@ -6,7 +6,8 @@
     "dev": "astro dev",
     "build": "node scripts/build-transcript.mjs && astro check && astro build",
     "preview": "astro preview",
-    "sync": "node scripts/sync-sources.mjs"
+    "sync": "node scripts/sync-sources.mjs",
+    "audio": "node --no-warnings scripts/build-audio.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.10",

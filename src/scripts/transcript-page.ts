@@ -2,6 +2,7 @@ import { forget } from "./unlock";
 import { openLocked } from "./lock";
 import { applyPositions, renderToc, renderTranscript, sectionSpeakers, setSourceBase } from "./render";
 import { Reader, WebSpeechVoice, speechSupported, type ReaderSegment, type Voice } from "./reader";
+import { RecordedVoice, loadRecording } from "./recorded";
 import { apply, bind, choose, load, type Layout } from "./options";
 import { setupFootnotes } from "./footnotes";
 import type { Payload } from "../lib/transcript";
@@ -109,21 +110,33 @@ function show(payload: Payload) {
   tocWrap.hidden = false;
   tools.hidden = false;
   setupFootnotes(article, citations, `${base}hashing-review/`);
-  setupReader(segments);
+  void setupReader(segments);
   // Deep links (#p34l18, #p58l21-p59l8) work once the text is there.
   requestAnimationFrame(() => jumpToHash());
 }
 
-function setupReader(segments: ReaderSegment[]) {
+async function setupReader(segments: ReaderSegment[]) {
   const reader = new Reader(segments, (s) => document.getElementById(s.id), "current");
   window.transcriptReader = reader;
 
-  if (!speechSupported()) {
+  const browser = speechSupported() ? new WebSpeechVoice({ rate: () => options.rate, announce: () => options.announce }) : undefined;
+  const manifest = await loadRecording(base);
+  const recorded = manifest ? new RecordedVoice(manifest, base, () => options.rate) : undefined;
+  if (!browser && !recorded) {
     document.documentElement.classList.add("no-speech");
     return;
   }
-  const voice = new WebSpeechVoice({ rate: () => options.rate, announce: () => options.announce });
+  if (recorded && browser) $<HTMLElement>("#voice-choice").hidden = false;
+  if (!browser) $<HTMLInputElement>(`#options [name="announce"]`).closest("label")!.hidden = true;
+  const choice = (): Voice => (recorded && (options.voice === "recorded" || !browser) ? recorded : browser!);
+  let voice = choice();
   window.transcriptVoice = voice;
+  $<HTMLFormElement>("#options").addEventListener("change", (e) => {
+    if ((e.target as HTMLInputElement).name !== "voice") return;
+    reader.stop(voice);
+    voice = choice();
+    window.transcriptVoice = voice;
+  });
 
   const bar = $<HTMLElement>("#speech");
   bar.hidden = false;
@@ -158,22 +171,37 @@ function setupReader(segments: ReaderSegment[]) {
   reader.addEventListener("state", label);
   reader.addEventListener("change", label);
   label();
+  recorded?.addEventListener("loading", () => (now.textContent = "Loading the recording…"));
+  recorded?.addEventListener("loaded", label);
+  recorded?.addEventListener("failed", () => {
+    reader.stop(recorded);
+    now.textContent = "The recording couldn't be played.";
+  });
+  /** Safari only lets audio start inside the click; the file is decrypted after it. */
+  const prime = () => {
+    if (voice === recorded) recorded.prime();
+  };
 
   play.addEventListener("click", () => {
+    prime();
     if (reader.state === "playing") reader.pause(voice);
     else if (reader.state === "paused") reader.resume(voice);
     else void reader.play(voice, startIndex());
   });
   stop.addEventListener("click", () => reader.stop(voice));
-  $<HTMLButtonElement>("#sp-prev").addEventListener("click", () => reader.skip(voice, -1));
-  $<HTMLButtonElement>("#sp-next").addEventListener("click", () => reader.skip(voice, 1));
+  $<HTMLButtonElement>("#sp-prev").addEventListener("click", () => (prime(), reader.skip(voice, -1)));
+  $<HTMLButtonElement>("#sp-next").addEventListener("click", () => (prime(), reader.skip(voice, 1)));
   rate.addEventListener("change", () => {
     choose(options, "rate", Number(rate.value));
+    recorded?.setRate();
   });
 
   article.addEventListener("click", (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>("button.play-here");
-    if (b) void reader.play(voice, b.dataset.segment!);
+    if (b) {
+      prime();
+      void reader.play(voice, b.dataset.segment!);
+    }
   });
   window.addEventListener("pagehide", () => reader.stop(voice));
 }

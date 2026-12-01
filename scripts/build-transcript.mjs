@@ -31,6 +31,7 @@ import { fileURLToPath } from "node:url";
 import { webcrypto as crypto } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { parse, toPayload } from "../src/lib/transcript.ts";
+import { withhold } from "./withhold.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "public/transcript.enc.json");
@@ -145,36 +146,4 @@ try {
   console.log(`source: encrypted the redacted PDF (${pdf.length} bytes) to public/source.enc.json`);
 } finally {
   rmSync(scratch, { recursive: true, force: true });
-}
-
-/** Replaces the spans in scripts/redactions.json with [[withheld:label]]. */
-function withhold(text) {
-  const { spans } = JSON.parse(readFileSync(join(root, "scripts/redactions.json"), "utf8"));
-  const byRef = new Map();
-  for (const s of spans) byRef.set(s.ref, [...(byRef.get(s.ref) ?? []), s]);
-  const problems = [];
-  let applied = 0;
-  const lines = text.split("\n").map((line) => {
-    const m = /^(\d+:\d+) (.*)$/.exec(line);
-    if (!m || !byRef.has(m[1])) return line;
-    let body = m[2];
-    for (const s of [...byRef.get(m[1])].sort((a, b) => b.start - a.start)) {
-      if (m[2].length !== s.lineLength) {
-        problems.push(`${s.ref}: line is ${m[2].length} characters, redactions.json expects ${s.lineLength}`);
-        continue;
-      }
-      if (!s.label || /[\[\]]/.test(s.label)) {
-        problems.push(`${s.ref}: needs a label without brackets`);
-        continue;
-      }
-      body = body.slice(0, s.start) + `[[withheld:${s.label}]]` + body.slice(s.end);
-      applied++;
-    }
-    return `${m[1]} ${body}`;
-  });
-  if (problems.length || applied !== spans.length) {
-    console.error("transcript: the source changed; check these lines and update scripts/redactions.json:\n  " + problems.join("\n  "));
-    process.exit(1);
-  }
-  return lines.join("\n");
 }

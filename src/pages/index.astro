@@ -44,6 +44,7 @@ const citations = extractCitations(review);
         </p>
         <ul>
           <li>Page and line numbers are the court reporter's, so citations read "Tr. page:line".</li>
+          <li>Read aloud plays a recording made for this site with generated voices, one per speaker. They are not the participants' voices, and the tone of delivery is this site's guess, not a record of how anything was said at the hearing. The reading options can switch to your browser's own voices.</li>
           <li>Headings in plain text are the court reporter's (the examination headings). Headings in <em>italics</em> marked <span class="site-mark">†</span> were added by this site to help you find your way, as were the labels pinned at the top of each part; don't quote them as transcript text.</li>
           <li>This site withholds the names and initials of protected people and non-parties, and the reporter's email address; those show as a label such as <span class="withheld">Witness A</span> or <span class="withheld">Non-party 1</span>. The same label means the same person throughout, so you can follow who is being talked about.</li>
           <li>
@@ -105,12 +106,17 @@ const citations = extractCitations(review);
               <label><input type="radio" name="size" value="m" /> Medium</label>
               <label><input type="radio" name="size" value="l" /> Large</label>
             </fieldset>
+            <fieldset id="voice-choice" hidden>
+              <legend>Read aloud with</legend>
+              <label><input type="radio" name="voice" value="recorded" /> The recording made for this site: a generated voice for each speaker</label>
+              <label><input type="radio" name="voice" value="browser" /> This browser's voices</label>
+            </fieldset>
             <fieldset>
               <legend>Show</legend>
               <label><input type="checkbox" name="colours" /> Speaker colours</label>
               <label><input type="checkbox" name="badges" /> Badges</label>
               <label><input type="checkbox" name="lines" /> Transcript line numbers</label>
-              <label class="needs-speech"><input type="checkbox" name="announce" /> Say who is speaking when reading aloud</label>
+              <label class="needs-speech"><input type="checkbox" name="announce" /> Say who is speaking when reading aloud with this browser's voices</label>
             </fieldset>
           </form>
         </details>

@@ -12,3 +12,8 @@ src/data/*.txt
 transcript.json
 *.plain.json
 .transcript-cache/
+
+# Read-aloud renders of the restricted transcript and the local tooling that makes them
+tts/
+scripts/tts.mjs
+scripts/tts-voices.json

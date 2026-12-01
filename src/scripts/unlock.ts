@@ -1,6 +1,7 @@
-// Decrypts public/transcript.enc.json and public/source.enc.json in the
-// browser (see scripts/build-transcript.mjs for how they are made). Both are
-// encrypted under one key, so unlocking either remembers it for both.
+// Decrypts public/transcript.enc.json, public/source.enc.json and the
+// recording (public/audio.enc.json, public/audio/*.bin) in the browser (see
+// scripts/build-transcript.mjs and scripts/build-audio.mjs for how they are
+// made). All are encrypted under one key, so unlocking one remembers it for all.
 
 export interface Envelope {
   v: 1;
@@ -25,6 +26,9 @@ interface Saved {
   key: string;
   expires: number;
 }
+
+/** The key that opened the page, kept in memory for the other files under it. */
+let current: CryptoKey | undefined;
 
 const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const toB64 = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -63,6 +67,7 @@ async function decrypt(key: CryptoKey, env: Envelope): Promise<ArrayBuffer> {
 export async function unlockWithPassword(password: string, env: Envelope, remember: boolean): Promise<ArrayBuffer> {
   const key = await deriveKey(password, env);
   const plain = await decrypt(key, env);
+  current = key;
   if (remember) {
     try {
       const raw = await crypto.subtle.exportKey("raw", key);
@@ -95,14 +100,29 @@ export async function unlockFromSaved(env: Envelope): Promise<ArrayBuffer | unde
   }
   try {
     const key = await crypto.subtle.importKey("raw", fromB64(saved.key), "AES-GCM", false, ["decrypt"]);
-    return await decrypt(key, env);
+    const plain = await decrypt(key, env);
+    current = key;
+    return plain;
   } catch {
     forget();
     return undefined;
   }
 }
 
+/** Opens another envelope under the key the page was unlocked with. */
+export async function openWithCurrentKey(env: Envelope): Promise<ArrayBuffer> {
+  if (!current || !env) throw new Error("locked");
+  return decrypt(current, env);
+}
+
+/** Opens a binary file under that key: a 12-byte IV, then the ciphertext. */
+export async function openBytes(bytes: ArrayBuffer): Promise<ArrayBuffer> {
+  if (!current) throw new Error("locked");
+  return crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(bytes, 0, 12) }, current, new Uint8Array(bytes, 12));
+}
+
 export function forget() {
+  current = undefined;
   try {
     localStorage.removeItem(STORE);
   } catch {

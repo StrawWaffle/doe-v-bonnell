@@ -11,6 +11,8 @@ export type Layout = "exchange" | "examiner" | "chat" | "script" | "compact";
 export type Size = "s" | "m" | "l";
 /** Background of the section bands in the Exchange layout. */
 export type Band = "tint" | "stripes" | "none";
+/** Read aloud with the recording made for this site, or the browser's own voices. */
+export type VoiceChoice = "recorded" | "browser";
 
 export interface Options {
   layout: Layout;
@@ -21,6 +23,7 @@ export interface Options {
   lines: boolean;
   announce: boolean;
   rate: number;
+  voice: VoiceChoice;
 }
 
 export const DEFAULTS: Options = {
@@ -32,6 +35,7 @@ export const DEFAULTS: Options = {
   lines: false,
   announce: false,
   rate: 1,
+  voice: "recorded",
 };
 
 /**
@@ -52,6 +56,7 @@ const VALID: { [K in keyof Options]: (v: unknown) => boolean } = {
   lines: (v) => typeof v === "boolean",
   announce: (v) => typeof v === "boolean",
   rate: (v) => typeof v === "number" && v >= 0.5 && v <= 2,
+  voice: (v) => ["recorded", "browser"].includes(v as string),
 };
 
 let chosen: Partial<Options> = {};
@@ -105,6 +110,7 @@ export function bind(form: HTMLFormElement, o: Options, onChange: (o: Options) =
     set("layout", o.layout);
     set("size", o.size);
     set("band", o.band);
+    set("voice", o.voice);
     set("colours", String(o.colours));
     set("badges", String(o.badges));
     set("lines", String(o.lines));
@@ -123,6 +129,9 @@ export function bind(form: HTMLFormElement, o: Options, onChange: (o: Options) =
         break;
       case "band":
         choose(o, "band", t.value as Band);
+        break;
+      case "voice":
+        choose(o, "voice", t.value as VoiceChoice);
         break;
       case "colours":
       case "badges":
