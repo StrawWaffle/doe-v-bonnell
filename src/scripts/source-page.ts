@@ -3,10 +3,12 @@
 // as it nears the screen. "#page=37" opens page 37, as the reader's page marks
 // link it; "#page=37&line=12" scrolls to that line, as the contents do. Search
 // looks through every page's text and highlights the matches in the text layer.
+// Read aloud plays the recording and marks what is being read (pdf-reading.ts).
 
 import "pdfjs-dist/web/pdf_viewer.css";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { openLocked } from "./lock";
+import { layerLines, setupReading } from "./pdf-reading";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -84,6 +86,9 @@ async function viewer(doc: PDFDocumentProxy, pdfjs: typeof import("pdfjs-dist"))
     return box;
   });
   const drawn = new Map<number, RenderTask>();
+  /** Each drawn page's text layer, once its text is in. */
+  const layers = new Map<number, Promise<HTMLElement | undefined>>();
+  let reading: { remark: () => void } | undefined;
 
   const scale = () => (Math.min(pagesBox.clientWidth, 900) / natural.width) * zoom;
 
@@ -91,6 +96,7 @@ async function viewer(doc: PDFDocumentProxy, pdfjs: typeof import("pdfjs-dist"))
     const s = scale();
     for (const [, task] of drawn) task.cancel();
     drawn.clear();
+    layers.clear();
     for (const box of boxes) {
       box.replaceChildren();
       box.style.width = `${natural.width * s}px`;
@@ -100,9 +106,14 @@ async function viewer(doc: PDFDocumentProxy, pdfjs: typeof import("pdfjs-dist"))
     for (const box of boxes) if (near.has(box)) void draw(box);
   }
 
-  async function draw(box: HTMLElement) {
+  function draw(box: HTMLElement): Promise<HTMLElement | undefined> {
     const n = Number(box.dataset.page);
-    if (drawn.has(n)) return;
+    let done = layers.get(n);
+    if (!done) layers.set(n, (done = drawPage(box, n)));
+    return done;
+  }
+
+  async function drawPage(box: HTMLElement, n: number): Promise<HTMLElement | undefined> {
     const page = await doc.getPage(n);
     const viewport = page.getViewport({ scale: scale() });
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -118,8 +129,11 @@ async function viewer(doc: PDFDocumentProxy, pdfjs: typeof import("pdfjs-dist"))
       await task.promise;
       await new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport }).render();
       paint(n, text);
+      reading?.remark();
+      return text;
     } catch {
       // Cancelled by a zoom or resize; layout() draws it again.
+      return undefined;
     }
   }
 
@@ -356,6 +370,44 @@ async function viewer(doc: PDFDocumentProxy, pdfjs: typeof import("pdfjs-dist"))
   layout();
   const start = fromHash();
   go(start?.page ?? 1, start?.line);
+
+  // ------------------------------------------------------------ read aloud
+
+  const toolsTop = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tools-h")) || 0;
+  /** A line's top on screen, if its page is drawn. */
+  const lineY = (n: number, line: number) => {
+    const box = boxes[n - 1];
+    const layer = box?.querySelector<HTMLElement>(".textLayer");
+    const at = layer && layerLines(layer).get(line);
+    return at ? box!.getBoundingClientRect().top + at.top : undefined;
+  };
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  reading = await setupReading(base, {
+    layer: (n) => (n >= 1 && n <= boxes.length ? draw(boxes[n - 1]!) : Promise.resolve(undefined)),
+    reveal(n, line) {
+      const box = boxes[n - 1];
+      if (!box) return;
+      void draw(box).then((layer) => {
+        const y = lineY(n, line);
+        // Already in view, with room for a few lines below it: leave the page be.
+        if (y !== undefined && y > toolsTop() + 8 && y < window.innerHeight * 0.75) return;
+        const top = (y ?? box.getBoundingClientRect().top) - toolsTop() - window.innerHeight * 0.2;
+        if (layer) window.scrollTo({ top: window.scrollY + top, behavior: reduced() ? "auto" : "smooth" });
+      });
+    },
+    shown(n, line) {
+      const y = lineY(n, line);
+      return y !== undefined && y > toolsTop() && y < window.innerHeight - 20;
+    },
+    topLine() {
+      const box = boxes[current - 1]!;
+      const layer = box.querySelector<HTMLElement>(".textLayer");
+      if (!layer) return { page: current, line: 1 };
+      const top = toolsTop() - box.getBoundingClientRect().top;
+      for (const [line, at] of [...layerLines(layer)].sort((a, b) => a[0] - b[0])) if (at.top >= top) return { page: current, line };
+      return { page: current + 1, line: 1 };
+    },
+  });
 }
 
 const wanted = pageFromHash();

@@ -93,6 +93,22 @@ const href = (e: OutlineEntry) => {
         <button type="button" id="pdf-hit-prev" class="icon" aria-label="Previous match" title="Previous match" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg></button>
         <button type="button" id="pdf-hit-next" class="icon" aria-label="Next match" title="Next match" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
       </form>
+      <div id="speech" class="speech" role="group" aria-label="Read aloud" hidden>
+        <button type="button" id="sp-play" class="icon" aria-pressed="false" aria-label="Read aloud" title="Read aloud" data-state="idle"><svg class="i i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><svg class="i i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16"/></svg></button>
+        <button type="button" id="sp-stop" class="icon" disabled aria-label="Stop reading" title="Stop"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+        <button type="button" id="sp-prev" class="icon" aria-label="Previous turn" title="Previous turn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/></svg></button>
+        <button type="button" id="sp-next" class="icon" aria-label="Next turn" title="Next turn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></svg></button>
+        <label class="rate" title="Reading speed"><span class="sr-only">Speed</span>
+          <select id="sp-rate">
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+        <span id="sp-now" class="now" role="status" aria-live="polite"></span>
+      </div>
       <a id="pdf-reader" class="pdf-link" href={base}>In the reader</a>
       <button type="button" id="pdf-download" class="icon" aria-label="Download the redacted PDF" title="Download the redacted PDF"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
     </div>

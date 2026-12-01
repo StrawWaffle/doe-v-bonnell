@@ -70,8 +70,19 @@ section's file when it's needed (and the next one ahead of time) and plays turn
 by turn through the same `Reader`. The reading options can switch to the
 browser's voices.
 
+The map also has, for each turn of several sentences, when each sentence
+starts and how far into the turn's text it starts. `src/scripts/sentences.ts`
+uses that to highlight the sentence being read (with the CSS Custom Highlight
+API, so the page isn't changed). The spoken text and the shown text differ a
+little (numbers spelled out, speaker labels), so each sentence is placed at its
+share of the shown text and moved to the nearest sentence end. The PDF page
+reads aloud too (`src/scripts/pdf-reading.ts`): it decrypts the transcript for
+the turns and their page:line refs, finds each line in pdf.js's text layer by
+its number in the margin, and marks the turn and the sentence there.
+
 ```sh
 TRANSCRIPT_PASSWORD=... npm run audio   # after a rerender, or a new password
+TRANSCRIPT_PASSWORD=... npm run audio -- --map-only   # only the map; keeps the .bin files
 ```
 
 The audio stays valid across transcript builds while the password is
@@ -121,6 +132,8 @@ audio` again.
 - `src/scripts/footnotes.ts`: the footnote popover (hover, focus, tap, Esc).
 - `src/scripts/unlock.ts`, `render.ts`, `transcript-page.ts`: decrypt,
   render, wire up the page. `recorded.ts`: the recorded voice.
+  `sentences.ts`: the sentence being read. `source-page.ts`,
+  `pdf-reading.ts`: the PDF page and reading aloud on it.
 
 ## Speaker colours
 

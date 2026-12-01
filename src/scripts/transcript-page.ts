@@ -2,7 +2,8 @@ import { forget } from "./unlock";
 import { openLocked } from "./lock";
 import { applyPositions, renderToc, renderTranscript, sectionSpeakers, setSourceBase } from "./render";
 import { Reader, WebSpeechVoice, speechSupported, type ReaderSegment, type Voice } from "./reader";
-import { RecordedVoice, loadRecording } from "./recorded";
+import { RecordedVoice, loadRecording, type SentenceEvent } from "./recorded";
+import { follow, highlight, sentenceRanges, textNodes } from "./sentences";
 import { apply, bind, choose, load, type Layout } from "./options";
 import { setupFootnotes } from "./footnotes";
 import type { Payload } from "../lib/transcript";
@@ -211,6 +212,16 @@ async function setupReader(segments: ReaderSegment[]) {
   label();
   recorded?.addEventListener("loading", () => (now.textContent = "Loading the recording…"));
   recorded?.addEventListener("loaded", label);
+  // The sentence being read, inside the turn's text (not its labels or line links).
+  recorded?.addEventListener("sentence", (e) => {
+    const { id, k } = (e as SentenceEvent).detail;
+    const say = id ? document.getElementById(id)?.querySelector(".say") : null;
+    if (!say || k < 0) return highlight("say-now", []);
+    const nodes = textNodes(say, (t) => !!t.parentElement?.closest(".tx"));
+    const sentence = sentenceRanges(nodes, recorded.shares(id))[k] ?? [];
+    highlight("say-now", sentence);
+    if (k > 0) follow(sentence[0]);
+  });
   recorded?.addEventListener("failed", () => {
     reader.stop(recorded);
     now.textContent = "The recording couldn't be played.";

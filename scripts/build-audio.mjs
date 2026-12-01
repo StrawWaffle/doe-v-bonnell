@@ -10,7 +10,14 @@
 // works out when each transcript turn starts and ends in the audio, from the
 // render's own timeline (one part per sentence, in script order), and writes
 // that map encrypted to public/audio.enc.json:
-//   { v: 1, files: [{ file: "02.bin", seconds }], turns: { "seg-4-1": [file index, start, end] } }
+//   { v: 1, files: [{ file: "02.bin", seconds }], turns: { "seg-4-1": [file index, start, end] },
+//     sentences: { "seg-4-1": [[start, share], ...] } }
+// where sentences lists, for a turn of several sentences, when each sentence
+// after the first starts and how far into the turn's text it starts (the share
+// of its letters before it), so the pages can highlight the sentence being read.
+//
+// With --map-only it rewrites only the map and keeps the existing .bin files
+// (re-encrypting them would change every byte for nothing).
 //
 // It needs ffmpeg and the transcript source (to list the turns in each
 // section the same way the render did). Run it again after a rerender or a new
@@ -40,6 +47,7 @@ const source = resolve(
 );
 const password = process.env.TRANSCRIPT_PASSWORD;
 const BITRATE = "48k";
+const MAP_ONLY = process.argv.includes("--map-only");
 
 const fail = (msg) => {
   console.error(`audio: ${msg}`);
@@ -89,6 +97,7 @@ const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 const files = [];
 const turns = {};
+const sentences = {};
 let problems = 0;
 mkdirSync(outDir, { recursive: true });
 const scratch = mkdtempSync(join(tmpdir(), "doe-v-bonnell-audio-"));
@@ -124,12 +133,27 @@ try {
         console.warn(`audio: ${name}: turn ${turnsHere[k].id} doesn't line up with parts ${first}-${p - 1}`);
       }
       if (p > first) turns[turnsHere[k].id] = [fileIndex, parts[first].start, parts[p - 1].end];
+      if (p - first > 1) {
+        const lens = parts.slice(first, p).map((x) => norm(x.text).length);
+        const total = lens.reduce((a, n) => a + n, 0) || 1;
+        let before = 0;
+        sentences[turnsHere[k].id] = lens.slice(1).map((_, j) => {
+          before += lens[j];
+          return [parts[first + j + 1].start, Number((before / total).toFixed(4))];
+        });
+      }
     });
     if (p !== parts.length) {
       problems++;
       console.warn(`audio: ${name}: ${parts.length - p} parts left over`);
     }
 
+    const file = `${nn}.bin`;
+    if (MAP_ONLY) {
+      if (!existsSync(join(outDir, file))) fail(`${file}: missing; build without --map-only`);
+      files.push({ file, seconds: render.seconds });
+      continue;
+    }
     const m4a = join(scratch, `${nn}.m4a`);
     const ff = spawnSync("ffmpeg", ["-v", "error", "-y", "-i", wav, "-ac", "1", "-c:a", "aac", "-b:a", BITRATE, "-movflags", "+faststart", m4a], {
       stdio: ["ignore", "inherit", "inherit"],
@@ -137,7 +161,6 @@ try {
     if (ff.status !== 0) fail(`${name}: ffmpeg failed`);
     const { iv, ciphertext } = await encrypt(readFileSync(m4a));
     rmSync(m4a);
-    const file = `${nn}.bin`;
     writeFileSync(join(outDir, file), Buffer.concat([iv, ciphertext]));
     files.push({ file, seconds: render.seconds });
     console.log(`audio: ${file} ${name}, ${(render.seconds / 60).toFixed(1)} min, ${(ciphertext.length / 1e6).toFixed(1)} MB, ${runs.length} turns`);
@@ -150,7 +173,7 @@ if (problems) fail(`${problems} alignment problems, nothing replaced but the .bi
 // Files from an earlier build that this one didn't write.
 for (const f of readdirSync(outDir)) if (!files.some((x) => x.file === f)) rmSync(join(outDir, f));
 
-const plain = gzipSync(new TextEncoder().encode(JSON.stringify({ v: 1, files, turns })), { level: 9 });
+const plain = gzipSync(new TextEncoder().encode(JSON.stringify({ v: 1, files, turns, sentences })), { level: 9 });
 const { iv, ciphertext } = await encrypt(plain);
 writeFileSync(
   manifestOut,
@@ -166,4 +189,4 @@ writeFileSync(
   }) + "\n",
 );
 const minutes = files.reduce((n, f) => n + f.seconds, 0) / 60;
-console.log(`audio: ${files.length} files, ${minutes.toFixed(1)} min, ${Object.keys(turns).length} turns timed, map in public/audio.enc.json`);
+console.log(`audio: ${files.length} files, ${minutes.toFixed(1)} min, ${Object.keys(turns).length} turns timed (${Object.keys(sentences).length} by sentence), map in public/audio.enc.json`);

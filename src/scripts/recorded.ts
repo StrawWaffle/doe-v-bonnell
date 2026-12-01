@@ -12,7 +12,12 @@ export interface AudioManifest {
   files: { file: string; seconds: number }[];
   /** Turn id to [file index, start, end] in seconds. */
   turns: Record<string, [number, number, number]>;
+  /** For a turn of several sentences: when each one after the first starts, and the share of the turn's letters before it. */
+  sentences?: Record<string, [number, number][]>;
 }
+
+/** Sent while playing whenever the sentence being read changes; k is -1 when nothing is. */
+export type SentenceEvent = CustomEvent<{ id: string; k: number }>;
 
 /** The map, decrypted with the key the page was unlocked with; undefined if there is no recording. */
 export async function loadRecording(base: string): Promise<AudioManifest | undefined> {
@@ -59,6 +64,8 @@ export class RecordedVoice extends EventTarget implements Voice {
   private timer = 0;
   private done: (() => void) | undefined;
   private primed = false;
+  private turn = "";
+  private sentence = -1;
 
   constructor(
     private readonly manifest: AudioManifest,
@@ -73,6 +80,24 @@ export class RecordedVoice extends EventTarget implements Voice {
 
   has(segment: ReaderSegment) {
     return segment.id in this.manifest.turns;
+  }
+
+  /** Where each sentence of a turn starts, as a share of its letters: [0] for a turn of one sentence. */
+  shares(id: string): number[] {
+    return [0, ...(this.manifest.sentences?.[id] ?? []).map(([, share]) => share)];
+  }
+
+  private tellSentence(id: string, k: number) {
+    if (id === this.turn && k === this.sentence) return;
+    this.turn = id;
+    this.sentence = k;
+    this.dispatchEvent(new CustomEvent("sentence", { detail: { id, k } }));
+  }
+
+  private sentenceAt(id: string, time: number) {
+    let k = 0;
+    for (const [start] of this.manifest.sentences?.[id] ?? []) if (time >= start - 0.05) k++;
+    return k;
   }
 
   /** Fetches and decrypts a section's file once; the page keeps the current and the next. */
@@ -133,15 +158,21 @@ export class RecordedVoice extends EventTarget implements Voice {
     }
     // The next section's file, ready before this one runs out.
     if (file + 1 < this.manifest.files.length) void this.url(file + 1).catch(() => {});
+    this.playing = segment.id;
+    this.tellSentence(segment.id, this.sentenceAt(segment.id, this.audio.currentTime));
     this.watch(token);
     return finished;
   }
+
+  private playing = "";
 
   private watch(token: number) {
     clearInterval(this.timer);
     this.timer = window.setInterval(() => {
       if (token !== this.token) return clearInterval(this.timer);
-      if (this.audio.currentTime >= this.end - 0.02) this.finish();
+      const t = this.audio.currentTime;
+      if (t >= this.end - 0.02) return this.finish();
+      this.tellSentence(this.playing, this.sentenceAt(this.playing, t));
     }, 40);
   }
 
@@ -189,5 +220,6 @@ export class RecordedVoice extends EventTarget implements Voice {
     this.token++;
     this.audio.pause();
     this.finish();
+    this.tellSentence("", -1);
   }
 }
