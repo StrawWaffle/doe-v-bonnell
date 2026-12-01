@@ -660,6 +660,22 @@ a.pb:hover { color: var(--link); border-color: currentColor; }
   padding: 3px 4px;
 }
 .pdf-tools .pdf-zoom { display: inline-flex; gap: 4px; }
+.pdf-find { display: inline-flex; align-items: center; gap: 4px; }
+.pdf-find input[type="search"] {
+  width: 11em;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+.pdf-find .hits { color: var(--dim); font-size: 14px; min-width: 4.5em; font-variant-numeric: tabular-nums; }
+/* Search matches in the PDF's (transparent) text layer. */
+.textLayer mark.hit { color: transparent; background: rgb(255 200 0 / 0.45); padding: 0; margin: 0; border-radius: 2px; }
+.textLayer mark.hit.now { background: rgb(255 110 0 / 0.6); outline: 2px solid rgb(230 90 0); }
+/* The section in view, in the reader's and the PDF's contents. */
+.toc a[aria-current] { font-weight: 700; color: var(--text); box-shadow: inset 3px 0 0 currentColor; padding-left: 7px; margin-left: -10px; }
 .pdf-tools .pdf-link { margin-left: auto; }
 .pdf-status { color: var(--dim); }
 .pdf-pages { display: grid; justify-items: center; gap: 16px; padding: 8px 0 32px; overflow-x: auto; }

@@ -110,9 +110,47 @@ function show(payload: Payload) {
   tocWrap.hidden = false;
   tools.hidden = false;
   setupFootnotes(article, citations, `${base}hashing-review/`);
+  trackSection();
   void setupReader(segments);
   // Deep links (#p34l18, #p58l21-p59l8) work once the text is there.
   requestAnimationFrame(() => jumpToHash());
+}
+
+/**
+ * Marks the section being read in the contents: the last heading above the
+ * top of the screen (under the toolbar). Follows scrolling, so it also follows
+ * reading aloud, which scrolls to each turn.
+ */
+function trackSection() {
+  const links = [...toc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
+  const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+  let shown: HTMLAnchorElement | undefined;
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const line = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tools-h")) || 0) + 80;
+    let at: HTMLAnchorElement | undefined;
+    targets.forEach((t, i) => {
+      if (t && t.getBoundingClientRect().top <= line) at = links[i];
+    });
+    at ??= links[0];
+    if (at === shown) return;
+    shown?.removeAttribute("aria-current");
+    at?.setAttribute("aria-current", "location");
+    shown = at;
+    // Keep it in view in the contents, which scroll on their own on wide screens.
+    if (at && tocWrap.scrollHeight > tocWrap.clientHeight) {
+      const r = at.getBoundingClientRect();
+      const box = tocWrap.getBoundingClientRect();
+      if (r.top < box.top + 40 || r.bottom > box.bottom - 40) tocWrap.scrollTop += r.top - box.top - box.height / 3;
+    }
+  };
+  const queue = () => {
+    if (!queued) (queued = true), requestAnimationFrame(update);
+  };
+  window.addEventListener("scroll", queue, { passive: true });
+  window.addEventListener("resize", queue);
+  update();
 }
 
 async function setupReader(segments: ReaderSegment[]) {

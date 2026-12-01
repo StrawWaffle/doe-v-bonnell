@@ -265,6 +265,11 @@ export function parse(text: string): Parsed {
     if (override) {
       if (override.as === "note") {
         open(line, "note", override.label ?? "", speakers.none);
+      } else if (override.as === "witness") {
+        const m = SPEAKER.exec(line.raw.replace(/\s+/g, " "));
+        if (!m || !witness) throw new Error(`${line.ref}: override witness needs a speaker line during an examination`);
+        open(line, "speech", m[1]!, witness, { inferred: override.why });
+        stripMarker(line, line.raw.indexOf(":") + 1);
       } else {
         const speaker = override.as === "Q" ? examiner : witness;
         if (!speaker) throw new Error(`${line.ref}: override ${override.as} outside an examination`);

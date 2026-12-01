@@ -1,8 +1,20 @@
 ---
 import Base from "../layouts/Base.astro";
 import Lock from "../components/Lock.astro";
+import { outline, type OutlineEntry } from "../lib/outline";
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const SITE_NOTE = "Heading added by this site, not in the transcript";
+// The reader's contents, each heading opening the PDF at its page and line.
+const groups: { top: OutlineEntry; children: OutlineEntry[] }[] = [];
+for (const e of outline) {
+  if (e.level === 1 || !groups.length) groups.push({ top: e, children: [] });
+  else groups.at(-1)!.children.push(e);
+}
+const href = (e: OutlineEntry) => {
+  const [page, line] = e.ref.split(":");
+  return `#page=${page}&line=${line}`;
+};
 ---
 
 <Base
@@ -10,6 +22,34 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   description="The court reporter's PDF of the October 2, 2026 hearing in Doe v. Bonnell, with the same names withheld as in the reader."
   current="source"
 >
+  <div class="layout">
+  <nav id="toc" class="toc" aria-label="Contents" hidden>
+    <details open>
+      <summary>Contents</summary>
+      <ol>
+        {groups.map(({ top, children }) => (
+          <li>
+            <a href={href(top)} data-page={top.ref.split(":")[0]} class={top.source === "site" ? "site" : undefined} title={top.source === "site" ? SITE_NOTE : undefined}>
+              {top.title}{top.source === "site" && <><span class="site-mark" aria-hidden="true">†</span><span class="sr-only"> (heading added by this site, not in the transcript)</span></>}
+            </a>
+            <span class="at"> {top.ref}</span>
+            {children.length > 0 && (
+              <ol>
+                {children.map((e) => (
+                  <li>
+                    <a href={href(e)} data-page={e.ref.split(":")[0]} class={e.source === "site" ? "site" : undefined} title={e.source === "site" ? SITE_NOTE : undefined}>
+                      {e.title}{e.source === "site" && <><span class="site-mark" aria-hidden="true">†</span><span class="sr-only"> (heading added by this site, not in the transcript)</span></>}
+                    </a>
+                    <span class="at"> {e.ref}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </li>
+        ))}
+      </ol>
+    </details>
+  </nav>
   <main class="reading wide">
     <h1>The court reporter's PDF</h1>
     <p class="lede">
@@ -47,6 +87,12 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
         <button type="button" id="pdf-fit" aria-label="Fit to width" title="Fit to width">Fit</button>
         <button type="button" id="pdf-in" class="icon" aria-label="Larger" title="Larger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
       </span>
+      <form id="pdf-find" class="pdf-find" role="search">
+        <label><span class="sr-only">Search the PDF</span><input id="pdf-q" type="search" placeholder="Search" autocomplete="off" /></label>
+        <span id="pdf-hits" class="hits" role="status" aria-live="polite"></span>
+        <button type="button" id="pdf-hit-prev" class="icon" aria-label="Previous match" title="Previous match" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg></button>
+        <button type="button" id="pdf-hit-next" class="icon" aria-label="Next match" title="Next match" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
+      </form>
       <a id="pdf-reader" class="pdf-link" href={base}>In the reader</a>
       <button type="button" id="pdf-download" class="icon" aria-label="Download the redacted PDF" title="Download the redacted PDF"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
     </div>
@@ -54,6 +100,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <p id="pdf-status" class="pdf-status" role="status"></p>
     <div id="pdf-pages" class="pdf-pages" data-base={base} hidden></div>
   </main>
+  </div>
 
   <script>
     import "../scripts/source-page";

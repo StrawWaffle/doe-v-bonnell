@@ -5,10 +5,16 @@ import type { SectionMode } from "./transcript.ts";
 
 export type Override =
   | { as: "Q" | "A"; why: string }
-  | { as: "note"; label?: string; why: string };
+  | { as: "note"; label?: string; why: string }
+  /** A speaker line the reporter gave the wrong speaker: read as the witness on the stand. */
+  | { as: "witness"; why: string };
 
-/** Lines that start a new segment although they carry no speaker marker. */
+/** Lines that start a new segment although they carry no speaker marker, or carry the wrong one. */
 export const overrides: Record<string, Override> = {
+  "41:24": {
+    as: "witness",
+    why: "The transcript prints THE COURT here, but the words are the witness's: the deputy has just cut in (\"Sir --\"), and he apologizes and finishes his answer.",
+  },
   "101:5": { as: "note", label: "Reporter's certificate", why: "The court reporter's certificate follows the end of the hearing." },
 };
 

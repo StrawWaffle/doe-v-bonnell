@@ -1,7 +1,8 @@
 // The redacted court reporter's PDF (public/source.enc.json), decrypted in
 // the browser and drawn with pdf.js: one canvas and text layer per page, drawn
 // as it nears the screen. "#page=37" opens page 37, as the reader's page marks
-// link it.
+// link it; "#page=37&line=12" scrolls to that line, as the contents do. Search
+// looks through every page's text and highlights the matches in the text layer.
 
 import "pdfjs-dist/web/pdf_viewer.css";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
@@ -15,6 +16,13 @@ const status = $<HTMLElement>("#pdf-status");
 const pageInput = $<HTMLInputElement>("#pdf-page");
 const count = $<HTMLElement>("#pdf-count");
 const readerLink = $<HTMLAnchorElement>("#pdf-reader");
+const tocWrap = $<HTMLElement>("#toc");
+const tocLinks = [...tocWrap.querySelectorAll<HTMLAnchorElement>("a[data-page]")];
+const findForm = $<HTMLFormElement>("#pdf-find");
+const query = $<HTMLInputElement>("#pdf-q");
+const hitsOut = $<HTMLElement>("#pdf-hits");
+const hitPrev = $<HTMLButtonElement>("#pdf-hit-prev");
+const hitNext = $<HTMLButtonElement>("#pdf-hit-next");
 const base = pagesBox.dataset.base!;
 
 const FILE_NAME = "doe-v-bonnell-2026-10-02-hearing-transcript-redacted.pdf";
@@ -22,10 +30,11 @@ const FILE_NAME = "doe-v-bonnell-2026-10-02-hearing-transcript-redacted.pdf";
 let zoom = 1;
 let current = 1;
 
-function pageFromHash(): number | undefined {
-  const m = /^#page=(\d+)$/.exec(location.hash);
-  return m ? Number(m[1]) : undefined;
+function fromHash(): { page: number; line?: number } | undefined {
+  const m = /^#page=(\d+)(?:&line=(\d+))?$/.exec(location.hash);
+  return m ? { page: Number(m[1]), line: m[2] ? Number(m[2]) : undefined } : undefined;
 }
+const pageFromHash = () => fromHash()?.page;
 
 async function show(plain: ArrayBuffer) {
   status.textContent = "Loading the PDF…";
@@ -39,6 +48,7 @@ async function show(plain: ArrayBuffer) {
   status.textContent = "";
   tools.hidden = false;
   pagesBox.hidden = false;
+  tocWrap.hidden = false;
   // A page jumped to starts below the sticky toolbar.
   new ResizeObserver(() => {
     const sticky = getComputedStyle(tools).position === "sticky";
@@ -107,6 +117,7 @@ async function viewer(doc: PDFDocumentProxy, pdfjs: typeof import("pdfjs-dist"))
     try {
       await task.promise;
       await new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport }).render();
+      paint(n, text);
     } catch {
       // Cancelled by a zoom or resize; layout() draws it again.
     }
@@ -147,14 +158,176 @@ async function viewer(doc: PDFDocumentProxy, pdfjs: typeof import("pdfjs-dist"))
     pageInput.value = String(n);
     // The reader has pages 1 to 101; the word index after that is only here.
     readerLink.href = n <= 101 ? `${base}#p${n}` : base;
-    history.replaceState(null, "", `#page=${n}`);
+    if (!location.hash.startsWith(`#page=${n}&`)) history.replaceState(null, "", `#page=${n}`);
+    // The section this page is in: the last heading that starts on or before it.
+    let at: HTMLAnchorElement | undefined;
+    for (const a of tocLinks) if (Number(a.dataset.page) <= n) at = a;
+    for (const a of tocLinks) {
+      if (a === at) a.setAttribute("aria-current", "location");
+      else a.removeAttribute("aria-current");
+    }
   }
 
-  function go(n: number) {
+  function go(n: number, line?: number) {
     const page = Math.min(Math.max(1, Math.round(n) || 1), doc.numPages);
     boxes[page - 1]!.scrollIntoView({ block: "start" });
     setCurrent(page);
+    if (line) void toLine(page, line);
   }
+
+  /** Scrolls to a transcript line, found by its number in the page's left margin. */
+  async function toLine(n: number, line: number) {
+    const page = await doc.getPage(n);
+    const viewport = page.getViewport({ scale: scale() });
+    const content = await page.getTextContent();
+    let best: number[] | undefined;
+    for (const item of content.items) {
+      if (!("str" in item) || item.str.trim() !== String(line)) continue;
+      if (!best || item.transform[4]! < best[4]!) best = item.transform;
+    }
+    if (!best) return;
+    const [, y] = viewport.convertToViewportPoint(best[4]!, best[5]!);
+    const box = boxes[n - 1]!;
+    const toolsH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tools-h")) || 0;
+    window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY + y! - toolsH - 48 });
+  }
+
+  // ------------------------------------------------------------ search
+
+  /** Each page's text as the text layer lays it out: items in order, a newline at each line end. */
+  let texts: Promise<string[]> | undefined;
+  const pageTexts = () =>
+    (texts ??= Promise.all(
+      boxes.map((_, i) =>
+        doc
+          .getPage(i + 1)
+          .then((p) => p.getTextContent())
+          .then((c) => c.items.map((it) => ("str" in it ? it.str + (it.hasEOL ? "\n" : "") : "")).join("")),
+      ),
+    ));
+  let rx: RegExp | undefined;
+  let hits: { page: number; k: number }[] = [];
+  let hit = -1;
+
+  function pattern(q: string) {
+    const words = q.trim().split(/\s+/).filter(Boolean);
+    return words.length ? new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"), "gi") : undefined;
+  }
+
+  /** Marks the matches in one page's text layer; the current one stands out. */
+  function paint(n: number, layer: HTMLElement) {
+    for (const m of layer.querySelectorAll("mark.hit")) {
+      const parent = m.parentNode!;
+      m.replaceWith(...m.childNodes);
+      parent.normalize();
+    }
+    if (!rx) return;
+    let s = "";
+    const nodes: { node: Text; start: number }[] = [];
+    const walk = (el: Node) => {
+      for (const child of el.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          nodes.push({ node: child as Text, start: s.length });
+          s += (child as Text).data;
+        } else if (child.nodeName === "BR") s += "\n";
+        else walk(child);
+      }
+    };
+    walk(layer);
+    const ranges = [...s.matchAll(rx)].map((m) => [m.index!, m.index! + m[0].length] as const);
+    const now = hits[hit]?.page === n ? hits[hit]!.k : -1;
+    // From the end, so splitting a node leaves the offsets before it as they were.
+    for (let k = ranges.length - 1; k >= 0; k--) {
+      const [a, b] = ranges[k]!;
+      for (let j = nodes.length - 1; j >= 0; j--) {
+        const { node, start } = nodes[j]!;
+        const end = start + node.data.length;
+        if (end <= a || start >= b) continue;
+        const range = document.createRange();
+        range.setStart(node, Math.max(a, start) - start);
+        range.setEnd(node, Math.min(b, end) - start);
+        const mark = document.createElement("mark");
+        mark.className = k === now ? "hit now" : "hit";
+        mark.dataset.k = String(k);
+        range.surroundContents(mark);
+      }
+    }
+  }
+
+  const repaint = () => {
+    for (const box of boxes) {
+      const layer = box.querySelector<HTMLElement>(".textLayer");
+      if (layer) paint(Number(box.dataset.page), layer);
+    }
+  };
+
+  function showHit() {
+    hitPrev.disabled = hitNext.disabled = hits.length < 2;
+    hitsOut.textContent = !rx ? "" : hits.length ? `${hit + 1} of ${hits.length}` : "No matches";
+    repaint();
+    const h = hits[hit];
+    if (!h) return;
+    if (current !== h.page || !boxes[h.page - 1]!.querySelector("mark.now")) go(h.page);
+    // The page may still be drawing; the match is marked once it is.
+    const reveal = (tries: number) => {
+      const m = boxes[h.page - 1]!.querySelector("mark.now");
+      if (m) m.scrollIntoView({ block: "center" });
+      else if (tries > 0) setTimeout(() => reveal(tries - 1), 100);
+    };
+    reveal(30);
+  }
+
+  async function search() {
+    rx = pattern(query.value);
+    hits = [];
+    hit = -1;
+    if (rx) {
+      const all = await pageTexts();
+      all.forEach((t, i) => {
+        const count = [...t.matchAll(rx!)].length;
+        for (let k = 0; k < count; k++) hits.push({ page: i + 1, k });
+      });
+      // Start from the page in view.
+      hit = hits.length ? Math.max(0, hits.findIndex((h) => h.page >= current)) : -1;
+    }
+    showHit();
+  }
+
+  const step = (d: 1 | -1) => {
+    if (!hits.length) return;
+    hit = (hit + d + hits.length) % hits.length;
+    showHit();
+  };
+  let typing = 0;
+  query.addEventListener("input", () => {
+    clearTimeout(typing);
+    typing = window.setTimeout(() => void search(), 250);
+  });
+  findForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    clearTimeout(typing);
+    if (rx?.source !== pattern(query.value)?.source) void search();
+    else step(1);
+  });
+  query.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.shiftKey) {
+      e.preventDefault();
+      step(-1);
+    } else if (e.key === "Escape") {
+      query.value = "";
+      void search();
+    }
+  });
+  hitPrev.addEventListener("click", () => step(-1));
+  hitNext.addEventListener("click", () => step(1));
+  tocWrap.addEventListener("click", (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>("a[data-page]");
+    if (!a) return;
+    e.preventDefault();
+    history.replaceState(null, "", a.getAttribute("href")!);
+    const h = fromHash()!;
+    go(h.page, h.line);
+  });
 
   $<HTMLButtonElement>("#pdf-prev").addEventListener("click", () => go(current - 1));
   $<HTMLButtonElement>("#pdf-next").addEventListener("click", () => go(current + 1));
@@ -169,8 +342,8 @@ async function viewer(doc: PDFDocumentProxy, pdfjs: typeof import("pdfjs-dist"))
   $<HTMLButtonElement>("#pdf-out").addEventListener("click", () => rezoom(zoom / 1.25));
   $<HTMLButtonElement>("#pdf-fit").addEventListener("click", () => rezoom(1));
   window.addEventListener("hashchange", () => {
-    const n = pageFromHash();
-    if (n && n !== current) go(n);
+    const h = fromHash();
+    if (h && (h.page !== current || h.line)) go(h.page, h.line);
   });
 
   let width = pagesBox.clientWidth;
@@ -181,7 +354,8 @@ async function viewer(doc: PDFDocumentProxy, pdfjs: typeof import("pdfjs-dist"))
   }).observe(pagesBox);
 
   layout();
-  go(pageFromHash() ?? 1);
+  const start = fromHash();
+  go(start?.page ?? 1, start?.line);
 }
 
 const wanted = pageFromHash();
